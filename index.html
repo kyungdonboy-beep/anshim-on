@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>안심ON</title>
+<meta name="description" content="재난문자를 쉬운 말과 목소리로 알려 주는 어르신용 재난 안내 앱">
+<meta name="theme-color" content="#0b8a4c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="안심ON">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE   a real public-service phone app for rural elders, plus the village-hall admin page it reports to
+   IDEA    an installed app: app bar, bottom tabs, inbox, settings; a plain web console for the hall
+   PICTURE the home alert card with large readable sentences and the two answer buttons under it
+   COLOUR  white surfaces on light grey, brand green for actions, red and amber kept for alerts only
+   TYPE    the phone's own Korean system font (Apple SD Gothic Neo, Noto Sans KR)
+   LAYOUT  desktop: phone frame centred, admin as a full web page; phone: the app fills the screen */
+:root{color-scheme:light;--bg:#e8ebee;--app:#f2f4f6;--sf:#fff;--ink:#191f28;--sub:#6b7684;--line:#e5e8eb;--brand:#0b8a4c;--bt:#0b8a4c;--red:#e5372c;--amb:#ffc53d;--hl:#fff0a0;--wt:#8a5a00;--f:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic","Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0a0b0d;--app:#121417;--sf:#1d2025;--ink:#eef0f2;--sub:#9aa3ad;--line:#2b2f35;--bt:#3cc47f;--wt:#ffc53d}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0a0b0d;--app:#121417;--sf:#1d2025;--ink:#eef0f2;--sub:#9aa3ad;--line:#2b2f35;--bt:#3cc47f;--wt:#ffc53d}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--f);word-break:keep-all;overflow-wrap:break-word;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid #3182f6;outline-offset:2px}
+.ic{width:24px;height:24px;flex:none}
+body[data-route=app] #admv,body[data-route=admin] #appv{display:none}
+
+.appv{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px 16px}
+.phone{position:relative;width:390px;max-width:100%;height:min(844px,calc(100% - 52px));min-height:560px;background:var(--app);border:10px solid #16181b;border-radius:48px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 60px -24px rgba(0,0,0,.45)}
+.to-admin{border:0;background:none;color:var(--sub);font-weight:700;font-size:14px;min-height:44px;padding:0 12px}
+.abar{flex:none;display:flex;align-items:center;gap:6px;height:60px;padding:0 10px 0 18px;background:var(--app)}
+.abar h1{flex:1;display:flex;align-items:center;gap:8px;margin:0;font-size:20px;font-weight:800;letter-spacing:-.02em}
+.lg{width:30px;height:30px;border-radius:9px;background:var(--brand);color:#fff;display:grid;place-items:center;flex:none}
+.lg .ic{width:22px;height:22px}
+.ib{width:44px;height:44px;border:0;background:none;border-radius:12px;display:grid;place-items:center;flex:none}
+.abar .ib:first-child{margin-left:-10px}
+.scr{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 16px 28px;font-size:19px}
+.s-m .scr{font-size:17px}
+.s-xl .scr{font-size:22px}
+.tbar{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--sf);border-top:1px solid var(--line);padding:2px 4px 6px}
+.tbar button{position:relative;border:0;background:none;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:700;color:var(--sub)}
+.tbar .ic{width:27px;height:27px}
+.tbar button[aria-current=page]{color:var(--ink)}
+.dot{position:absolute;top:9px;left:calc(50% + 6px);width:10px;height:10px;border-radius:50%;background:var(--red);border:2px solid var(--sf)}
+
+.hi{margin:4px 2px 14px}
+.hi b{display:block;font-size:1.3em;font-weight:800;letter-spacing:-.02em;line-height:1.25}
+.hi span{color:var(--sub);font-size:.78em}
+.conn{display:inline-flex;align-items:center;gap:7px;margin-top:8px;padding:5px 11px;border-radius:999px;background:var(--sf);font-size:13px;font-weight:700;color:var(--sub)}
+.conn i{width:8px;height:8px;border-radius:50%;background:#aab1b8;flex:none}
+.conn.on i{background:var(--brand)}
+.conn.off i,.conn.slow i{background:var(--red)}
+.alert,.calm{border-radius:22px;padding:18px}
+.alert{color:#fff;background:var(--red);--pc:rgba(229,55,44,.28)}
+.alert.yel{background:var(--amb);color:#191f28;--pc:rgba(255,197,61,.45)}
+.alert.ok{background:var(--brand);--pc:rgba(11,138,76,.3)}
+.alert.new{animation:pop .9s ease-out 2}
+@keyframes pop{50%{box-shadow:0 0 0 8px var(--pc)}}
+.calm{background:var(--sf)}
+.calm .pic{background:rgba(11,138,76,.12);color:var(--bt)}
+.calm p{margin:14px 0 0;font-weight:600;font-size:.92em;line-height:1.5}
+.ah{display:flex;align-items:flex-start;gap:12px}
+.ah .ti{flex:1}
+.ah b{display:block;font-size:1.3em;font-weight:800;line-height:1.2;letter-spacing:-.02em}
+.ah span,.ah time{font-size:.72em;opacity:.92}
+.calm .ah span{color:var(--sub);opacity:1}
+.ah time{white-space:nowrap;padding-top:4px}
+.pic{width:50px;height:50px;border-radius:15px;background:rgba(255,255,255,.22);display:grid;place-items:center;flex:none}
+.alert.yel .pic{background:rgba(0,0,0,.09)}
+.pic .ic{width:32px;height:32px}
+.ez{margin:14px -6px 16px;display:grid;gap:4px}
+.ez p{margin:0;padding:3px 6px;border-radius:8px;font-size:1.08em;font-weight:700;line-height:1.45}
+.ez p.on,.step.on,.hp span.on{background:var(--hl);color:#191f28}
+.lsn{width:100%;min-height:58px;border:0;border-radius:14px;background:#fff;color:#191f28;font-weight:800;font-size:1em;display:flex;align-items:center;justify-content:center;gap:8px}
+.alert.yel .lsn{background:#191f28;color:#fff}
+.lsn.g{background:var(--brand);color:#fff;margin-top:14px}
+.lsn .ic{width:28px;height:28px}
+.speaking{background:var(--hl)!important;color:#191f28!important;border-color:transparent!important}
+.ans{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
+.ab{min-height:74px;border-radius:16px;font-weight:800;font-size:1em;display:flex;align-items:center;justify-content:center;gap:8px;border:0}
+.ab .ic{width:28px;height:28px}
+.ab.y{background:var(--brand);color:#fff}
+.ab.n{background:var(--sf);color:var(--red);border:2px solid var(--red)}
+.res{margin-top:12px;background:var(--sf);border-radius:16px;padding:14px 16px 6px;display:flex;gap:12px;align-items:flex-start}
+.res>.ic{width:28px;height:28px;color:var(--bt);margin-top:2px}
+.res.bad>.ic{color:var(--red)}
+.res b{display:block;font-size:.95em;line-height:1.4}
+.res small{display:block;color:var(--sub);font-size:.74em;margin-top:2px}
+.lk{border:0;background:none;padding:0;color:var(--sub);text-decoration:underline;text-underline-offset:3px;font-size:.72em;min-height:40px}
+.sec{margin-top:24px}
+.sec h2{font-size:.86em;font-weight:800;margin:0 4px 8px}
+.box{background:var(--sf);border-radius:18px;overflow:hidden}
+.step{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-top:1px solid var(--line);font-weight:600;line-height:1.45}
+.step:first-child{border-top:0}
+.step i{font-style:normal;flex:none;width:28px;height:28px;border-radius:50%;background:var(--app);color:var(--ink);display:grid;place-items:center;font-weight:800;font-size:15px;margin-top:1px}
+.grid4{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.qb{background:var(--sf);border:0;border-radius:18px;min-height:100px;padding:14px 16px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:10px;font-weight:800;font-size:.9em;text-align:left;line-height:1.3}
+.qb .ic{width:32px;height:32px;color:var(--bt)}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 16px;border:0;border-top:1px solid var(--line);background:none;text-align:left;font-weight:700;font-size:.92em}
+.box>.row:first-child,.box>.set:first-child{border-top:0}
+.row>.ic:first-child{color:var(--bt);width:26px;height:26px}
+.row .cv{margin-left:auto;width:20px;height:20px;color:var(--sub)}
+.mi{display:flex;gap:12px;align-items:center;width:100%;padding:14px 12px 14px 16px;border:0;border-top:1px solid var(--line);background:none;text-align:left}
+.box>.mi:first-child{border-top:0}
+.cic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;flex:none;background:var(--red)}
+.cic.yel{background:var(--amb);color:#191f28}
+.cic.grn{background:var(--brand)}
+.cic .ic{width:26px;height:26px}
+.mi .tx{flex:1}
+.mi b{display:block;font-size:.95em;line-height:1.3}
+.mi .tx span{font-size:.72em;color:var(--sub)}
+.mi time{font-size:.7em;color:var(--sub);white-space:nowrap}
+.nd{width:9px;height:9px;border-radius:50%;background:var(--red);flex:none}
+.lead{color:var(--sub);font-size:.8em;margin:2px 4px 12px}
+.shi{padding:16px;border-top:1px solid var(--line)}
+.shi:first-child{border-top:0}
+.shi b{display:block;font-size:1em;line-height:1.3}
+.shi .ty{font-size:.72em;color:var(--sub);margin-top:2px}
+.shi .ds{font-size:.8em;font-weight:800;color:var(--bt);margin-top:4px}
+.shb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px}
+.sbtn{min-height:50px;border-radius:12px;border:1px solid var(--line);background:var(--sf);font-weight:700;font-size:.78em;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 8px}
+.sbtn .ic{width:22px;height:22px}
+.prof{display:flex;gap:14px;align-items:center;background:var(--sf);border-radius:18px;padding:16px}
+.prof>div{flex:1}
+.av{width:58px;height:58px;border-radius:50%;background:var(--app);display:grid;place-items:center;color:var(--sub);flex:none}
+.av .ic{width:34px;height:34px}
+.prof b{font-size:1.1em;display:block}
+.prof span{font-size:.75em;color:var(--sub)}
+.edit{border:1px solid var(--line);background:var(--sf);border-radius:10px;min-height:44px;padding:0 12px;font-weight:700;font-size:15px}
+.set{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;padding:12px 16px;border-top:1px solid var(--line);min-height:64px;font-weight:700;font-size:.92em;flex-wrap:wrap}
+.set small{display:block;font-weight:500;color:var(--sub);font-size:.78em}
+.seg{display:inline-flex;background:var(--app);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;min-height:40px;padding:0 12px;border-radius:9px;font-weight:700;font-size:15px;color:var(--sub);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--sf);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.sw{position:relative;width:54px;height:32px;border-radius:16px;border:0;background:#c5cbd1;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.sw[aria-checked=true]{background:var(--brand)}
+.sw[aria-checked=true]::after{transform:translateX(22px)}
+.info{font-size:.68em;color:var(--sub);padding:16px 6px 4px;line-height:1.7;margin:0}
+.det{background:var(--sf);border-radius:20px;padding:18px}
+.det p.lead{margin:0 0 12px;padding:0}
+.det .box{border:1px solid var(--line);border-radius:14px}
+.hp{margin:0;line-height:1.7;font-size:.95em}
+.hp span{border-radius:6px}
+.tels{display:grid;gap:8px;margin-top:14px}
+.tels a{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 10px;min-height:60px;padding:10px 14px;border-radius:14px;background:var(--app);color:var(--ink);text-decoration:none;font-weight:700;font-size:.82em}
+.tels b{font-size:1.15em;color:var(--bt);white-space:nowrap}
+.orig{margin-top:14px;background:var(--sf);border-radius:18px;padding:0 16px}
+.orig summary{min-height:58px;display:flex;align-items:center;font-weight:700;font-size:.86em;cursor:pointer;list-style:none}
+.orig summary::-webkit-details-marker{display:none}
+.orig summary::after{content:"";margin-left:auto;width:9px;height:9px;border-right:2px solid var(--sub);border-bottom:2px solid var(--sub);transform:rotate(45deg);margin-top:-5px}
+.orig[open] summary::after{transform:rotate(-135deg);margin-top:5px}
+.otx{font-size:.8em;line-height:1.7;margin:0 0 10px}
+mark.hd{background:none;color:inherit;text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:4px}
+.gl{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:14px}
+.gl span{font-size:13px;background:var(--app);border-radius:8px;padding:4px 8px;white-space:nowrap}
+.gl b{color:var(--bt)}
+.sheet{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}
+.shx{width:100%;background:var(--sf);border-radius:24px 24px 0 0;padding:24px 18px 20px;font-size:18px}
+.shx h3{margin:0 0 6px;font-size:1.15em;letter-spacing:-.02em}
+.shx p{margin:0 0 18px;color:var(--sub);font-size:.86em;line-height:1.55}
+.shb2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:10px}
+.b1,.b2{min-height:58px;border-radius:14px;border:0;font-weight:800;font-size:.95em}
+.b1{background:var(--brand);color:#fff}
+.b1.dg{background:var(--red)}
+.b2{background:var(--app)}
+.onb{position:absolute;inset:0;z-index:15;background:var(--app);overflow:auto;padding:40px 22px 24px;font-size:18px}
+.onb .lg{width:58px;height:58px;border-radius:17px}
+.onb .lg .ic{width:42px;height:42px}
+.onb h2{margin:16px 0 4px;font-size:28px;letter-spacing:-.02em}
+.onb>p{margin:0 0 20px;color:var(--sub);font-size:16px;line-height:1.5}
+.fl2{display:block;font-size:15px;font-weight:700;margin:16px 0 6px}
+.fl2 small{color:var(--sub);font-weight:500;margin-left:4px}
+.inp{width:100%;min-height:58px;font-size:19px;border:1px solid var(--line);border-radius:14px;background:var(--sf);padding:0 14px}
+.onb .note{font-size:13.5px;color:var(--sub);margin:12px 0 20px;line-height:1.5}
+.b1.wide{width:100%}
+
+.admv{min-height:100%;background:var(--app)}
+.pinv{position:fixed;inset:0;z-index:40;background:var(--app);display:grid;place-items:center;padding:20px}
+.pinbox{width:min(360px,100%);text-align:center;font-size:18px}
+.pinbox .lg{width:58px;height:58px;border-radius:17px;margin:0 auto}
+.pinbox .lg .ic{width:42px;height:42px}
+.pinbox h2{margin:14px 0 4px;font-size:24px}
+.pinbox p{margin:0 0 18px;color:var(--sub);font-size:15px}
+.pinbox .inp{text-align:center;letter-spacing:.4em;font-size:24px;margin-bottom:12px}
+.pinbox .to-admin{display:inline-block;margin-top:8px}
+.atop{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:10px max(16px,3vw);background:var(--sf);border-bottom:1px solid var(--line)}
+.alogo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;letter-spacing:-.02em}
+.aplace{color:var(--sub);font-size:15px;font-weight:600;padding-left:14px;border-left:1px solid var(--line)}
+.atop .btn{margin-left:auto}
+.awrap{max-width:1240px;margin:0 auto;padding:20px max(16px,3vw) 40px;display:grid;gap:16px}
+.acard{background:var(--sf);border:1px solid var(--line);border-radius:16px;padding:20px}
+.acard h2{margin:0;font-size:19px;letter-spacing:-.01em}
+.fl{display:block;font-size:14px;font-weight:700;color:var(--sub);margin:16px 0 6px}
+.fl small{font-weight:500;margin-left:6px}
+select,textarea{width:100%;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--sf);color:var(--ink);padding:10px 12px}
+select{min-height:46px}
+textarea{resize:vertical;line-height:1.55}
+.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--sf);font-weight:700;font-size:15px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn .ic{width:20px;height:20px}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.hint{font-size:13.5px;color:var(--sub)}
+.rw{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.agl{margin-top:10px}
+.agl .gl-t{background:none;padding-left:0;color:var(--sub);font-weight:700}
+.cks{border:0;margin:16px 0 0;padding:0}
+.cks legend{font-size:14px;font-weight:700;color:var(--sub);margin-bottom:4px;padding:0}
+.ck{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}
+.ck input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--brand);flex:none}
+.ck b{display:block;font-size:15px}
+.ck span{font-size:13.5px;color:var(--sub)}
+.sth{display:flex;justify-content:space-between;align-items:center;gap:6px 12px;flex-wrap:wrap}
+.live{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--sub);margin:8px 0 14px}
+.live i{width:9px;height:9px;border-radius:50%;background:#aab1b8;flex:none}
+.live.on i{background:var(--brand)}
+.mck{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;color:var(--sub);font-weight:700;cursor:pointer;min-height:36px}
+.mck input{width:18px;height:18px;margin:0;accent-color:var(--brand)}
+.cur{font-size:14px;color:var(--sub);margin:0 0 12px}
+.cur b{color:var(--ink)}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.nums div{background:var(--app);border-radius:12px;padding:12px 14px}
+.nums span{display:block;font-size:13px;color:var(--sub);font-weight:700}
+.nums b{font-size:clamp(26px,4vw,32px);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.2}
+.nums small{font-size:.5em;color:var(--sub)}
+.nums .g b{color:var(--bt)}
+.nums .r b{color:var(--red)}
+.bar{display:flex;height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:14px 0 4px}
+.bar i{height:100%;transition:width .5s}
+.bar .g{background:var(--brand)}
+.bar .r{background:var(--red)}
+.tbl{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}
+.tbl th{font-size:13px;color:var(--sub);font-weight:700;text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:9px 8px;border-bottom:1px solid var(--line)}
+.tbl .n{text-align:right;font-variant-numeric:tabular-nums}
+.tbl .c-ac{text-align:right}
+.tbl .real b::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--brand);margin-left:6px;vertical-align:2px}
+.tbl .gone b::after{background:#aab1b8}
+.mo{display:none;color:var(--sub);font-size:13px}
+.empty{color:var(--sub);font-size:14px;padding:12px 0}
+.pill{display:inline-block;font-size:13px;font-weight:700;border-radius:6px;padding:3px 8px;white-space:nowrap}
+.pill.ok{background:rgba(11,138,76,.13);color:var(--bt)}
+.pill.bad{background:rgba(229,55,44,.13);color:var(--red)}
+.pill.warn{background:rgba(255,197,61,.28);color:var(--wt)}
+.pill.run{background:var(--app);color:var(--sub)}
+.sm{min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--sf);font-weight:700;font-size:13.5px;white-space:nowrap}
+.log{list-style:none;margin:10px 0 0;padding:0;font-size:14.5px;max-height:360px;overflow:auto}
+.log li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.log li:first-child{border-top:0}
+.log time{color:var(--sub);font-variant-numeric:tabular-nums}
+
+.call{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:grid;place-items:center}
+.cbox{width:390px;height:min(844px,100%);border-radius:48px;background:linear-gradient(#22352b,#0c120f);color:#fff;display:flex;flex-direction:column;align-items:center;padding:60px 22px 36px;text-align:center;overflow:auto}
+.c-ava{width:88px;height:88px;border-radius:50%;background:#fff;color:#0b8a4c;display:grid;place-items:center;margin-bottom:14px;flex:none}
+.c-ava .ic{width:52px;height:52px}
+.ringing .c-ava{animation:ring 1.2s ease-out infinite}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(255,255,255,.5)}100%{box-shadow:0 0 0 26px rgba(255,255,255,0)}}
+.c-name{font-size:26px;font-weight:800;letter-spacing:-.02em}
+.c-st{font-size:16px;opacity:.8;font-variant-numeric:tabular-nums;margin-top:2px}
+.c-sub{flex:1;display:grid;place-items:center;font-size:23px;line-height:1.45;font-weight:700;padding:16px 0;min-height:150px}
+.c-keys{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.c-keys button{min-height:100px;border-radius:22px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:15px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px}
+.c-keys b{font-size:36px;font-weight:800;line-height:1}
+.c-keys [data-k="1"]{background:#0b8a4c}
+.c-keys [data-k="2"]{background:#d6372c}
+.c-row{width:100%;display:flex;justify-content:space-around}
+.c-btn{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;color:#fff;font-weight:700;font-size:15px;padding:4px}
+.c-btn i{width:78px;height:78px;border-radius:50%;display:grid;place-items:center}
+.c-btn .ic{width:38px;height:38px}
+.c-yes i{background:#24b25f}
+.c-no i{background:#e0392d}
+.c-no .ic{transform:rotate(135deg)}
+.c-end{margin-top:18px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,14px);background:#191f28;color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;font-size:15px;width:max-content;max-width:min(90vw,420px);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:60;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media(min-width:1000px){.awrap{grid-template-columns:minmax(0,430px) minmax(0,1fr);align-items:start}.c-send{grid-row:span 2;position:sticky;top:76px}}
+@media(max-width:640px){
+.aplace{border-left:0;padding-left:0;order:3;width:100%;font-size:14px}
+.tbl thead{display:none}
+.tbl tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nm st" "dv ac";gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.tbl td{border:0;padding:0}
+.tbl .c-nm{grid-area:nm}
+.tbl .c-ag{display:none}
+.tbl .c-dv{grid-area:dv;font-size:13px;color:var(--sub)}
+.tbl .c-st{grid-area:st;justify-self:end}
+.tbl .c-ac{grid-area:ac;justify-self:end}
+.mo{display:inline}
+}
+@media(max-width:600px){
+.appv{padding:0;display:block}
+.phone{width:100%;height:100%;min-height:0;border:0;border-radius:0;box-shadow:none}
+.to-admin{display:none}
+.cbox{width:100%;height:100%;border-radius:0}
+body[data-route=app] .toast{bottom:92px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-route="app">
+<div class="appv" id="appv">
+  <div class="phone s-l" id="phone">
+    <header class="abar" id="abar"></header>
+    <main class="scr" id="scr"></main>
+    <nav class="tbar" aria-label="메뉴">
+      <button data-tab="home"><span data-ic="home"></span>홈</button>
+      <button data-tab="inbox"><span data-ic="bell"></span>알림함<i class="dot" id="dot" hidden></i></button>
+      <button data-tab="shel"><span data-ic="pin"></span>대피소</button>
+      <button data-tab="me"><span data-ic="user"></span>내 정보</button>
+    </nav>
+    <div class="sheet" id="sheet" hidden>
+      <div class="shx" role="dialog" aria-modal="true" aria-labelledby="sh-t">
+        <h3 id="sh-t"></h3>
+        <p id="sh-p"></p>
+        <div class="shb2"><button class="b2" id="sh-no">취소</button><button class="b1" id="sh-yes"></button></div>
+      </div>
+    </div>
+    <div class="onb" id="onb" hidden>
+      <span class="lg" data-ic="logo"></span>
+      <h2>안심ON</h2>
+      <p>재난이 나면 쉬운 말과 목소리로, 전화처럼 알려 드립니다.</p>
+      <form id="onb-f" novalidate>
+        <label class="fl2" for="nm">이름</label>
+        <input class="inp" id="nm" maxlength="12" placeholder="예: 김말순" autocomplete="off">
+        <label class="fl2" for="ag">나이<small>선택</small></label>
+        <input class="inp" id="ag" inputmode="numeric" maxlength="3" placeholder="예: 81" autocomplete="off">
+        <p class="note">이름은 마을회관 확인 화면에 표시됩니다. 알림을 받으려면 이 화면을 켜 둔 채로 두세요.</p>
+        <button class="b1 wide" type="submit">시작하기</button>
+      </form>
+    </div>
+  </div>
+  <button class="to-admin" id="to-admin" data-route="admin">마을회관 관리자 화면 열기</button>
+</div>
+
+<div class="admv" id="admv">
+  <div class="pinv" id="pinv" hidden>
+    <form class="pinbox" id="pin-f" novalidate>
+      <span class="lg" data-ic="logo"></span>
+      <h2>관리자 확인</h2>
+      <p>마을회관 관리자 번호 4자리를 입력하세요.</p>
+      <input class="inp" id="pin" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="관리자 번호">
+      <button class="b1 wide" type="submit">확인</button>
+      <button class="to-admin" type="button" data-route="app">주민 앱으로 돌아가기</button>
+    </form>
+  </div>
+  <header class="atop">
+    <div class="alogo"><span class="lg" data-ic="logo"></span>안심ON 관리자</div>
+    <div class="aplace">안심마을 마을회관</div>
+    <button class="btn" data-route="app">주민 앱 보기</button>
+  </header>
+  <div class="awrap">
+    <section class="acard c-send">
+      <h2>재난 안내 보내기</h2>
+      <label class="fl" for="kind">재난 종류</label>
+      <select id="kind"></select>
+      <label class="fl" for="orig">받은 재난문자</label>
+      <textarea id="orig" rows="4"></textarea>
+      <div class="rw"><button class="btn" id="conv">쉬운 말로 바꾸기</button><span class="hint" id="conv-st"></span></div>
+      <label class="fl" for="easy-in">주민에게 보낼 문장<small>한 줄에 한 문장</small></label>
+      <textarea id="easy-in" rows="4"></textarea>
+      <div class="gl agl" id="gl"></div>
+      <div class="rw"><button class="btn" data-say="draft" data-l="미리 듣기"></button><button class="btn" data-say="bc" data-l="마을방송 미리 듣기"></button></div>
+      <fieldset class="cks">
+        <legend>보낼 방법</legend>
+        <label class="ck"><input type="checkbox" id="ch-app" checked><span><b>앱 알림</b>스마트폰 사용 주민</span></label>
+        <label class="ck"><input type="checkbox" id="ch-call" checked><span><b>자동 음성전화</b>일반 휴대폰, 집 전화. 1번 확인, 2번 도움 요청</span></label>
+        <label class="ck"><input type="checkbox" id="ch-bc" checked><span><b>마을방송</b>마을 스피커로 2회 송출</span></label>
+      </fieldset>
+      <fieldset class="cks">
+        <legend>이 기기</legend>
+        <label class="ck"><input type="checkbox" id="ch-self"><span><b>이 기기로도 받기</b>이 화면을 연 기기에도 안내 전화가 옵니다</span></label>
+      </fieldset>
+      <div class="rw"><button class="btn pri" id="send">발송하기</button><span class="hint" id="send-st"></span></div>
+    </section>
+    <section class="acard">
+      <div class="sth"><h2>주민 확인 현황</h2><label class="mck"><input type="checkbox" id="show-sample" checked>가상 주민 표시</label></div>
+      <div class="live" id="live"></div>
+      <p class="cur" id="cur"></p>
+      <div class="nums" id="nums"></div>
+      <div class="bar" id="bar"></div>
+      <table class="tbl">
+        <thead><tr><th scope="col">이름</th><th scope="col" class="n">나이</th><th scope="col">연락 수단</th><th scope="col">상태</th><th scope="col"><span hidden>조치</span></th></tr></thead>
+        <tbody id="ppl"></tbody>
+      </table>
+      <div class="rw"><button class="btn" id="send-after">상황 종료 안내 보내기</button><button class="btn" id="take-down">현재 안내 내리기</button></div>
+    </section>
+    <section class="acard">
+      <h2>발송 기록</h2>
+      <ol class="log" id="log"></ol>
+    </section>
+  </div>
+</div>
+
+<div class="call" id="call" hidden>
+  <div class="cbox" id="cbox" role="dialog" aria-modal="true" aria-labelledby="c-name">
+    <div class="c-ava" data-ic="logo"></div>
+    <div class="c-name" id="c-name">안심ON 재난안내</div>
+    <div class="c-st" id="c-st">음성 안내 전화</div>
+    <div class="c-sub" id="c-sub" aria-live="polite"></div>
+    <div class="c-keys" id="c-keys" hidden>
+      <button data-k="1"><b>1</b>확인했어요</button>
+      <button data-k="2"><b>2</b>도움 요청</button>
+      <button data-k="3"><b>3</b>다시 듣기</button>
+    </div>
+    <div class="c-row" id="c-ring">
+      <button class="c-btn c-no" id="c-no"><i data-ic="tel"></i>거절</button>
+      <button class="c-btn c-yes" id="c-yes"><i data-ic="tel"></i>받기</button>
+    </div>
+    <button class="c-btn c-no c-end" id="c-end" hidden><i data-ic="tel"></i>끊기</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const NTFY = (typeof window.__NTFY === 'string' && window.__NTFY) || 'https://ntfy.sh/';
+const BASE = 'anshimon-x5jj8o7whdxl';
+const TA = BASE + '-a', TR = BASE + '-r';
+const PIN = '9577';
+
+const I = {
+  logo:'<path d="M6 24 21 11l15 13"/><path d="M10 21v17h22V21"/><path d="M39 18a8 8 0 0 1 0 12M43 14a14 14 0 0 1 0 20"/>',
+  rain:'<path d="M14 29h20a7 7 0 0 0 1-14 10 10 0 0 0-19-2 8 8 0 0 0-2 16z"/><path d="M17 35l-2 6M25 35l-2 6M33 35l-2 6"/>',
+  wind:'<circle cx="24" cy="24" r="5"/><path d="M24 9a15 15 0 0 0-13.5 21M24 39a15 15 0 0 0 13.5-21"/>',
+  heat:'<circle cx="24" cy="24" r="8"/><path d="M24 5v5M24 38v5M5 24h5M38 24h5M10.6 10.6l3.5 3.5M33.9 33.9l3.5 3.5M10.6 37.4l3.5-3.5M33.9 14.1l3.5-3.5"/>',
+  quake:'<path d="M7 22 24 8l17 14v18H7z"/><path d="M24 40l-3-8 5-5-4-6 3-4"/>',
+  fire:'<path d="M24 42c-8 0-13-5-13-12 0-7 6-10 7-17 4 3 6 6 6 10 2-2 3-4 3-7 5 4 10 9 10 14 0 7-5 12-13 12z"/>',
+  cold:'<path d="M24 5v38M7.5 14.5l33 19M7.5 33.5l33-19M19 8l5 4 5-4M19 40l5-4 5 4"/>',
+  bell:'<path d="M24 7a11 11 0 0 0-11 11v9l-4 6h30l-4-6v-9A11 11 0 0 0 24 7z"/><path d="M20 37a4 4 0 0 0 8 0"/>',
+  spk:'<path d="M7 19h7l10-8v26l-10-8H7z"/><path d="M31 18a8 8 0 0 1 0 12M36 13a15 15 0 0 1 0 22"/>',
+  stop:'<rect x="13" y="13" width="22" height="22" rx="3" fill="currentColor"/>',
+  ok:'<path d="M9 25l10 10 20-21"/>',
+  sos:'<path d="M14 36V26a10 10 0 0 1 20 0v10"/><path d="M10 36h28v5H10zM24 7v5M9 13l3.5 3.5M39 13l-3.5 3.5"/>',
+  tel:'<path d="M14 8h6l3 8-4 3a22 22 0 0 0 10 10l3-4 8 3v6a3 3 0 0 1-3 3C21 37 11 27 11 11a3 3 0 0 1 3-3z"/>',
+  home:'<path d="M6 23 24 8l18 15M11 19v20h26V19M20 39V29h8v10"/>',
+  fam:'<circle cx="17" cy="15" r="5"/><circle cx="32" cy="18" r="4"/><path d="M7 39c0-7 4-12 10-12s10 5 10 12M27 39c0-5 2-9 6-9s7 4 7 9"/>',
+  heart:'<path d="M24 40S8 30 8 19a8 8 0 0 1 16-3 8 8 0 0 1 16 3c0 11-16 21-16 21z"/>',
+  doc:'<path d="M14 10h20v31H14z"/><path d="M20 7h8v6h-8zM19 21h10M19 27h10M19 33h6"/>',
+  box:'<path d="M8 16l16-8 16 8v17l-16 8-16-8z"/><path d="M8 16l16 8 16-8M24 24v17"/>',
+  pin:'<path d="M24 43s13-12.4 13-23a13 13 0 0 0-26 0c0 10.6 13 23 13 23z"/><circle cx="24" cy="20" r="5"/>',
+  user:'<circle cx="24" cy="16" r="8"/><path d="M8 42c0-9 7-15 16-15s16 6 16 15"/>',
+  chev:'<path d="M18 10l14 14-14 14"/>',
+  back:'<path d="M30 9 15 24l15 15"/>'
+};
+const ic = (n, c) => '<svg class="ic' + (c ? ' ' + c : '') + '" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">' + (own(I, n) ? I[n] : I.bell) + '</svg>';
+
+const SC = {
+  rain:{title:'호우경보',lv:'red',icon:'rain',endT:'호우경보 해제',
+    orig:'[○○군] 오늘 15시 호우경보 발효. 산사태·하천 범람이 우려되니 하천변, 저지대, 급경사지 주민은 외출을 자제하시고 위험 시 인근 대피소로 대피하시기 바랍니다.',
+    easy:['지금 비가 아주 많이 오고 있습니다.','냇가나 논에 물꼬 보러 나가지 마세요.','집에 물이 들어올 것 같으면 마을회관으로 피하세요.'],
+    acts:['냇가, 논두렁, 산비탈 가까이 가지 마세요.','물이 차오르면 바로 마을회관으로 가세요.','집을 나설 때는 가스 밸브를 잠그세요.'],
+    after:['호우경보가 해제되었습니다.','다치신 곳은 없으신가요?','집에 들어가기 전에 전기와 가스가 괜찮은지 살펴보세요.']},
+  wind:{title:'태풍경보',lv:'red',icon:'wind',endT:'태풍경보 해제',
+    orig:'[○○군] 태풍 북상으로 오늘 밤 강풍과 많은 비가 예상됩니다. 외출을 자제하시고 창문 고정 및 비닐하우스·축대 등 위험시설 점검 바랍니다. 위험지역 주민은 사전 대피 바랍니다.',
+    easy:['오늘 밤 아주 센 바람과 비가 옵니다.','밖에 나가지 말고 집 안에 계세요.','비닐하우스나 논밭은 지금 가 보지 마세요.'],
+    acts:['창문을 꼭 닫고 창문에서 떨어져 계세요.','비닐하우스와 논밭에 나가지 마세요.','휴대폰을 미리 충전하고 손전등을 챙기세요.'],
+    after:['태풍경보가 해제되었습니다.','끊어진 전깃줄은 절대 만지지 마세요.','부서진 곳은 고치기 전에 사진부터 찍어 두세요.']},
+  heat:{title:'폭염경보',lv:'red',icon:'heat',endT:'폭염경보 해제',
+    orig:'[○○군] 폭염경보 발효 중. 낮 최고 35도 이상으로 온열질환이 우려되니 12시~17시 논·밭 작업 등 야외활동을 자제하고 물을 자주 드시기 바랍니다.',
+    easy:['오늘은 아주 더운 날입니다.','낮 12시부터 5시까지는 밭일을 하지 마세요.','목이 마르지 않아도 물을 자주 드세요.'],
+    acts:['물을 자주, 조금씩 드세요.','더울 때는 마을회관 무더위쉼터에서 쉬세요.','어지럽거나 속이 메스꺼우면 바로 도움을 요청하세요.'],
+    after:['폭염경보가 해제되었습니다.','그래도 한낮 밭일은 조금 더 쉬어 주세요.','어지러움이 계속되면 보건소에 알려 주세요.']},
+  quake:{title:'지진 발생',lv:'red',icon:'quake',endT:'지진 상황 종료',
+    orig:'경남 ○○ 지역 규모 4.5 지진 발생. 낙하물로부터 몸을 보호하고 진동이 멈춘 후 야외로 대피하시기 바랍니다. 여진에 유의하시기 바랍니다.',
+    easy:['지금 땅이 흔들리고 있습니다.','탁자 밑으로 들어가 머리를 감싸세요.','흔들림이 멈추면 넓은 곳으로 나가세요.'],
+    acts:['탁자 아래에서 머리를 보호하세요.','흔들림이 멈추면 가스와 불을 끄세요.','담장과 건물에서 떨어진 넓은 곳으로 가세요.'],
+    after:['큰 흔들림은 멈췄습니다.','작은 흔들림이 또 올 수 있으니 조심하세요.','금이 간 벽이나 담 가까이에는 가지 마세요.']},
+  fire:{title:'산불 대피',lv:'red',icon:'fire',endT:'산불 상황 종료',natural:false,
+    orig:'[○○군] ○○면 ○○리 인근 산불 발생. 확산 우려가 있으니 인근 주민은 즉시 ○○마을회관으로 대피하시기 바랍니다. 입산 및 소각행위를 금지합니다.',
+    easy:['마을 가까운 산에 불이 났습니다.','지금 바로 마을회관으로 가세요.','논밭에서 무엇이든 태우지 마세요.'],
+    acts:['산에서 먼 큰길로 마을회관에 가세요.','젖은 수건으로 코와 입을 막으세요.','쓰레기나 논두렁을 절대 태우지 마세요.'],
+    after:['산불이 모두 꺼졌습니다.','집에 가도 된다는 안내가 있을 때까지 마을회관에 계세요.','타고 남은 재는 다시 불이 붙을 수 있으니 만지지 마세요.']},
+  cold:{title:'한파주의보',lv:'yel',icon:'cold',endT:'한파주의보 해제',
+    orig:'[○○군] 한파주의보 발효. 내일 아침 최저기온 영하 12도 이하가 예상되니 노약자는 새벽 외출을 자제하시고 수도관 동파 예방 및 한랭질환에 유의하시기 바랍니다.',
+    easy:['내일 아침은 아주 춥습니다.','새벽과 아침에는 밖에 나가지 마세요.','수도꼭지를 조금 틀어 두면 얼지 않습니다.'],
+    acts:['나갈 때는 모자, 장갑, 목도리를 하세요.','수도꼭지를 조금 틀어 두세요.','전기장판은 너무 뜨겁지 않게 쓰세요.'],
+    after:['한파주의보가 해제되었습니다.','언 수도관에 뜨거운 물을 바로 붓지 말고 천천히 녹이세요.','빙판길이 남아 있으니 천천히 걸으세요.']}
+};
+const ORDER = Object.keys(SC);
+const clone = k => JSON.parse(JSON.stringify(Object.assign({key:k, natural:true}, SC[k])));
+
+const WORDS = [['하천변','냇가'],['하천','냇물'],['범람','물이 넘침'],['저지대','낮은 땅'],['급경사지','가파른 비탈'],['산사태','산비탈 무너짐'],['발효','내려짐'],['자제','삼가기'],['인근','가까운 곳'],['대피소','피하는 곳'],['대피','피하기'],['우려','걱정'],['외출','바깥 나가기'],['북상','올라옴'],['강풍','센 바람'],['축대','돌로 쌓은 둑'],['위험시설','위험한 곳'],['점검','살펴보기'],['사전','미리'],['온열질환','더위 병'],['야외활동','바깥 일'],['낙하물','떨어지는 물건'],['진동','흔들림'],['여진','뒤따르는 지진'],['유의','조심'],['규모','세기'],['확산','번짐'],['즉시','바로'],['입산','산에 들어감'],['소각','태우기'],['노약자','어르신, 아픈 분'],['동파','얼어 터짐'],['한랭질환','추위 병'],['최저기온','가장 낮은 기온'],['침수','물에 잠김'],['결빙','얼음이 얾'],['통제','못 들어감']];
+const EASY = Object.fromEntries(WORDS);
+const WRE = new RegExp(WORDS.map(w => w[0]).sort((a, b) => b.length - a.length).join('|'), 'g');
+
+const SHEL = [
+  {n:'안심마을 마을회관', t:'임시주거시설, 무더위쉼터, 한파쉼터', w:'걸어서 5분', d:'350m', way:['안심마을 마을회관은 걸어서 5분 거리입니다.','큰길로 나와 정자나무 쪽으로 오시면 됩니다.','2층 건물이고, 재난 때는 이장님이 문을 열어 둡니다.']},
+  {n:'안심마을 경로당', t:'무더위쉼터, 한파쉼터', w:'걸어서 3분', d:'200m', way:['경로당은 걸어서 3분 거리입니다.','마을 우물터 바로 옆 단층 건물입니다.']},
+  {n:'안심초등학교 운동장', t:'지진 옥외대피장소', w:'걸어서 12분', d:'800m', way:['안심초등학교 운동장은 걸어서 12분 거리입니다.','건물과 담장에서 떨어진 운동장 가운데로 가세요.']},
+  {n:'○○면 국민체육센터', t:'임시주거시설', w:'차로 10분', d:'4.2km', way:['○○면 국민체육센터는 차로 10분 거리입니다.','큰 재난 때는 마을회관 앞에서 차량이 함께 출발합니다.']}
+];
+const DMG = m => ['고치거나 치우기 전에 피해 입은 곳을 사진으로 찍어 두세요.',
+  m && m.natural === false ? '산불 피해 신고 기간과 방법은 군청에서 따로 안내합니다. 이장님께 여쭤보세요.' : '재난이 끝난 날부터 10일 안에 읍·면사무소에 피해 신고를 해야 지원을 받을 수 있습니다.',
+  '신고서 쓰기가 어려우면 이장님이나 가족이 대신 도와드릴 수 있습니다.'];
+const HEART = ['많이 놀라셨지요.','재난을 겪고 나면 잠이 잘 안 오거나 가슴이 두근거리고, 그때 일이 자꾸 떠오를 수 있습니다.','누구에게나 생길 수 있는 자연스러운 일입니다.','혼자 참지 마시고 가족이나 이웃과 이야기를 나눠 보세요.','마음이 계속 힘드시면 아래 번호로 전화하세요. 상담은 무료입니다.'];
+const TELS = [['재난심리회복지원센터','1670-9512'],['경남 재난심리회복지원센터','055-278-2725'],['정신건강 위기상담','1577-0199']];
+const LIFE = ['집에 머물기 어려우면 마을회관에서 지낼 수 있습니다.','쌀이나 생필품 같은 구호물품은 읍·면사무소에 문의하세요.','약이 떨어졌거나 몸이 아프면 보건소에 알려 주세요.'];
+const GEN_AFTER = ['재난 상황이 끝났습니다.','다치신 곳은 없으신가요?','집과 논밭을 살필 때는 천천히 조심해서 다니세요.'];
+
+const SAMPLE = [
+  {id:'p1',name:'박영자',age:84,dev:'일반 휴대폰',how:'ok'},
+  {id:'p2',name:'이춘식',age:79,dev:'집 전화',how:'miss2'},
+  {id:'p3',name:'정복순',age:88,dev:'집 전화',how:'help'},
+  {id:'p4',name:'최만수',age:76,dev:'스마트폰 (앱)',how:'ok'},
+  {id:'p5',name:'강덕례',age:91,dev:'일반 휴대폰',how:'late'},
+  {id:'p6',name:'윤판석',age:83,dev:'일반 휴대폰',how:'ok'},
+  {id:'p7',name:'조옥남',age:86,dev:'집 전화',how:'miss2',tip:'보청기 사용'}
+];
+const ST = {idle:['미발송','run'],wait:['대기','run'],calling:['발신 중','run'],retry:['재발신 중','run'],app:['알림 받음','run'],miss:['미응답','warn'],bc:['방송만 송출','warn'],ok:['확인','ok'],help:['도움 요청','bad'],visit:['방문 필요','bad'],going:['방문 중','run'],safe:['방문 확인','ok']};
+const RES2ADM = {idle:'wait', recv:'app', ring:'calling', talk:'calling', ok:'ok', help:'help', miss:'miss', going:'going', safe:'safe'};
+
+const store = {
+  get(k, d){ try { const v = localStorage.getItem('anshim.' + k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem('anshim.' + k, JSON.stringify(v)); } catch(e){} }
+};
+const prefs = store.get('set', null) || {};
+const prof0 = store.get('profile', null);
+const S = {
+  tab:'home', page:null, inbox:[], curId:'', msg:null, meta:null, phase:'none', at:0, clearAt:0, fresh:false,
+  st:{me:'idle'}, log:[], timers:[], ch:{app:true, call:true, bc:true},
+  meCh:{app:prefs.app !== false, call:prefs.call !== false},
+  size:['m','l','xl'].includes(prefs.size) ? prefs.size : 'l', rate:prefs.rate === 1 ? 1 : .85, twice:prefs.twice === true,
+  prof:(prof0 && typeof prof0.name === 'string' && prof0.name.trim()) ? {name:prof0.name.slice(0, 12), age:String(prof0.age || '').replace(/\D/g, '').slice(0, 3)} : null,
+  myst:'idle', myvia:'', awake:prefs.awake !== false, bip:null,
+  conn:'wait', liveId:'', livePhase:'', adminOK:store.get('admin', false) === true,
+  seen:(store.get('seen', []) || []).filter(x => typeof x === 'string').slice(-40),
+  R:{}, showSample:true, selfRes:window.innerWidth < 700, selfTouched:false
+};
+S.pid = store.get('pid', '');
+if (typeof S.pid !== 'string' || !/^[a-z0-9]{6,24}$/.test(S.pid)) { S.pid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); store.set('pid', S.pid); }
+const savePrefs = () => store.set('set', {size:S.size, rate:S.rate, twice:S.twice, app:S.meCh.app, call:S.meCh.call, awake:S.awake});
+const isSeen = id => S.seen.includes(id);
+const markSeen = id => { if (!id || isSeen(id)) return; S.seen.push(id); S.seen = S.seen.slice(-40); store.set('seen', S.seen); };
+const myName = () => S.prof ? S.prof.name : '이 기기';
+
+const pad = n => String(n).padStart(2, '0');
+const hm = t => { const d = new Date(t), h = d.getHours(); return (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + ':' + pad(d.getMinutes()); };
+const md = t => { const d = new Date(t); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; };
+const when = t => new Date(t).toDateString() === new Date().toDateString() ? hm(t) : md(t);
+const hhmm = t => { const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const later = (ms, fn) => { S.timers.push(setTimeout(fn, ms)); };
+const clearSim = () => { S.timers.forEach(clearTimeout); S.timers = []; };
+let tT = 0;
+function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tT); tT = setTimeout(() => t.classList.remove('show'), 3200); }
+
+/* 목소리 */
+const V = {ct:null, tok:0, cur:null, timer:0, wd:0, wd2:0, keep:[], map:null, webBad:false};
+const webOK = () => 'speechSynthesis' in window && !V.webBad;
+function softStop(){
+  try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch(e){}
+  clearTimeout(V.timer); clearTimeout(V.wd); clearTimeout(V.wd2);
+  const c = V.cur; V.cur = null; if (c) c(false);
+}
+function hardStop(){ V.tok++; try { if (V.ct) V.ct.stop(); } catch(e){} softStop(); }
+function say(lines, o){
+  o = o || {};
+  V.tok++; softStop();
+  const tok = V.tok, n = lines.length;
+  const list = o.rep && S.twice ? lines.concat(lines) : lines.slice();
+  let ended = false;
+  const end = ok => { if (ended) return; ended = true; if (V.cur === end) V.cur = null; if (o.line) o.line(-1); if (o.done) o.done(ok); };
+  V.cur = end;
+  const at = i => { if (tok === V.tok && o.line) o.line(i % n); };
+  if (V.ct) claudeSay(list, tok, at, end);
+  else if (webOK()) webSay(list, tok, at, end);
+  else fakeSay(list, tok, at, end);
+}
+function claudeSay(list, tok, at, end){
+  V.map = at;
+  let p;
+  try { p = V.ct.speak(list.map((text, i) => ({text, id:String(i), language:'ko', rate:S.rate}))); } catch(e){ p = Promise.reject(e); }
+  at(0);
+  Promise.resolve(p).then(() => { if (tok === V.tok) end(true); }, e => {
+    if (tok !== V.tok) return;
+    const c = e && e.code;
+    if (c === 'not_granted') { V.ct = null; vlabel(); }
+    if (c === 'viewer_stopped') { end(false); return; }
+    if (webOK()) webSay(list, tok, at, end); else fakeSay(list, tok, at, end);
+  });
+}
+function webSay(list, tok, at, end){
+  const sy = window.speechSynthesis;
+  let vs = [];
+  try { vs = sy.getVoices().filter(v => /^ko/i.test(v.lang)); } catch(e){}
+  const pick = vs.find(v => /yuna|유나|google|sunhi|heami|injoon/i.test(v.name)) || vs[0];
+  let i = 0;
+  V.keep = [];
+  const next = () => {
+    clearTimeout(V.wd); clearTimeout(V.wd2);
+    if (tok !== V.tok) return;
+    if (i >= list.length) { end(true); return; }
+    const me = i, txt = list[me];
+    let moved = false, began = false, t0 = 0;
+    const go = gap => { if (moved || tok !== V.tok) return; moved = true; clearTimeout(V.wd); clearTimeout(V.wd2); i = me + 1; V.timer = setTimeout(next, gap); };
+    const mute = forever => {
+      if (moved || tok !== V.tok) return;
+      moved = true; clearTimeout(V.wd); clearTimeout(V.wd2);
+      try { sy.cancel(); } catch(e){}
+      if (forever) { V.webBad = true; vlabel(); }
+      toast('이 기기에서는 소리가 나지 않습니다. 글자를 따라 읽어 주세요.');
+      fakeSay(list.slice(me), tok, j => at(me + j), end);
+    };
+    const u = new SpeechSynthesisUtterance(txt);
+    u.lang = 'ko-KR'; if (pick) u.voice = pick; u.rate = S.rate;
+    u.onstart = () => { began = true; };
+    u.onend = () => { if (Date.now() - t0 < Math.max(300, txt.length * 30)) mute(true); else go(280); };
+    u.onerror = ev => { const er = ev && ev.error; if (er === 'interrupted' || er === 'canceled') return; if (!began) mute(er !== 'not-allowed'); else go(60); };
+    V.keep.push(u);
+    at(me);
+    t0 = Date.now();
+    try { sy.speak(u); } catch(e){ mute(true); return; }
+    V.wd = setTimeout(() => { if (!began) mute(false); }, 2600);
+    V.wd2 = setTimeout(() => go(0), 3000 + txt.length * 260 / S.rate);
+  };
+  next();
+}
+function fakeSay(list, tok, at, end){
+  let i = 0;
+  const next = () => {
+    if (tok !== V.tok) return;
+    if (i >= list.length) { end(true); return; }
+    at(i);
+    V.timer = setTimeout(() => { i++; next(); }, Math.max(1400, list[i].length * 170 / S.rate));
+  };
+  next();
+}
+function vlabel(){ const el = $('#vl'); if (el) el.textContent = '읽어 주는 목소리: ' + (V.ct ? 'Claude 음성' : (webOK() ? '휴대폰 기본 음성' : '사용할 수 없음 (글자로 표시)')); }
+
+/* 벨소리 */
+let AC = null;
+function audioInit(){ try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch(e){ AC = null; } }
+function chime(t0, f){
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = 'sine'; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(0.18, t0 + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.45);
+  o.connect(g); g.connect(AC.destination);
+  o.start(t0); o.stop(t0 + 0.5);
+}
+function burst(){
+  try { if (AC) { const t = AC.currentTime + 0.05; [659, 784, 988, 784].forEach((f, i) => chime(t + i * 0.16, f)); } } catch(e){}
+  try { if (navigator.vibrate) navigator.vibrate([400, 150, 400]); } catch(e){}
+}
+const C = {on:false, ph:'', t:0, ring:0, tick:0, t0:0};
+function ringStart(){ burst(); clearInterval(C.ring); C.ring = setInterval(burst, 2000); }
+function ringStop(){ clearInterval(C.ring); try { if (navigator.vibrate) navigator.vibrate(0); } catch(e){} }
+
+/* 기록과 상태 */
+function logAdd(text, t){ S.log.unshift([t || Date.now(), text]); S.log.length = Math.min(S.log.length, 60); renderLog(); }
+function setSample(id, st, text){ S.st[id] = st; if (text) logAdd(text); renderStatus(); }
+function setMy(st, via, text){
+  S.myst = st; if (via) S.myvia = via;
+  S.st.me = RES2ADM[st] || 'wait';
+  if (text) logAdd(text);
+  renderStatus(); renderAct();
+}
+const decided = () => ['ok','help','going','safe'].includes(S.myst);
+function addInbox(it){ if (S.inbox.some(x => x.id === it.id)) return; S.inbox.unshift(it); renderDot(); }
+
+/* 실시간 연결 (ntfy) */
+const bytes = s => new TextEncoder().encode(s).length;
+function pub(topic, obj, tries){
+  tries = tries || 0;
+  let body = JSON.stringify(obj);
+  if (bytes(body) > 3900 && obj.m) { obj = Object.assign({}, obj, {m:Object.assign({}, obj.m, {orig:''})}); body = JSON.stringify(obj); }
+  if (bytes(body) > 3900 && obj.m) { obj = Object.assign({}, obj, {m:Object.assign({}, obj.m, {easy:obj.m.easy.slice(0, 4), acts:obj.m.acts.slice(0, 2), after:obj.m.after.slice(0, 2)})}); body = JSON.stringify(obj); }
+  return fetch(NTFY + topic, {method:'POST', body}).then(r => {
+    if (!r.ok) { const e = new Error('http ' + r.status); e.wait = +(r.headers.get('Retry-After') || 0); throw e; }
+    return true;
+  }).catch(e => {
+    if (tries >= 4) return false;
+    const wait = e && e.wait ? Math.min(e.wait, 30) * 1000 : [2000, 5000, 10000, 20000][tries];
+    return new Promise(res => setTimeout(res, wait)).then(() => pub(topic, obj, tries + 1));
+  });
+}
+const pubState = doc => pub(TA, Object.assign({type:'state'}, doc));
+function pubRes(){
+  if (!S.prof) return;
+  pub(TR, {type:'res', pid:S.pid, name:S.prof.name, age:S.prof.age || '', st:S.myst, via:S.myvia || '', aid:S.liveId || '', t:Date.now()});
+}
+const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
+function cleanMsg(m){
+  if (!m || typeof m !== 'object') return null;
+  const arr = (v, k, n) => Array.isArray(v) ? v.filter(x => typeof x === 'string' && x.trim()).slice(0, k).map(x => x.slice(0, n)) : [];
+  const easy = arr(m.easy, 6, 120); if (!easy.length) return null;
+  const after = arr(m.after, 4, 120);
+  return {key:str(m.key, 12) || 'custom', title:str(m.title, 20) || '재난 안내', lv:m.lv === 'yel' ? 'yel' : 'red', icon:own(I, m.icon) ? m.icon : 'bell', easy, acts:arr(m.acts, 4, 80), after:after.length ? after : GEN_AFTER, endT:str(m.endT, 24) || '재난 상황 종료', natural:m.natural !== false, orig:str(m.orig, 600)};
+}
+const wire = m => ({key:m.key, title:m.title, lv:m.lv, icon:m.icon, easy:m.easy, acts:m.acts, after:m.after, endT:m.endT, natural:m.natural !== false, orig:(m.orig || '').slice(0, 300)});
+const RT = {es:null, lastId:'', replay:false, buf:[], timer:0, rt:0};
+const parseMsg = d => { try { const o = JSON.parse(d.message); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch(e){ return null; } };
+function rtConnect(){
+  clearTimeout(RT.timer); clearTimeout(RT.rt);
+  if (RT.es) { try { RT.es.close(); } catch(e){} RT.es = null; }
+  if (!('EventSource' in window)) { S.conn = 'off'; renderConn(); return; }
+  let es;
+  try { es = new EventSource(NTFY + TA + ',' + TR + '/sse?since=' + encodeURIComponent(RT.lastId || '12h')); } catch(e){ S.conn = 'off'; renderConn(); return; }
+  RT.es = es; RT.replay = true; RT.buf = [];
+  es.addEventListener('open', () => {
+    if (RT.es !== es) return;
+    S.conn = 'on'; renderConn();
+    clearTimeout(RT.rt); RT.rt = setTimeout(flushReplay, 1500);
+  });
+  es.onmessage = ev => {
+    if (RT.es !== es) return;
+    let d; try { d = JSON.parse(ev.data); } catch(e){ return; }
+    if (!d || d.event !== 'message' || typeof d.message !== 'string') return;
+    if (typeof d.id === 'string') RT.lastId = d.id;
+    if (RT.replay) RT.buf.push(d); else handleMsg(d);
+  };
+  es.onerror = () => {
+    if (RT.es !== es) return;
+    try { es.close(); } catch(e){}
+    RT.es = null; S.conn = 'off'; renderConn();
+    if (RT.replay) flushReplay();
+    clearTimeout(RT.timer); RT.timer = setTimeout(rtConnect, 4000);
+  };
+}
+function flushReplay(){
+  if (!RT.replay) return;
+  RT.replay = false; clearTimeout(RT.rt);
+  const msgs = RT.buf.splice(0);
+  let last = null;
+  msgs.forEach(d => { if (d.topic !== TA) return; const p = parseMsg(d); if (p && p.type === 'state') last = {p, time:+d.time || 0}; });
+  if (last) applyLive(last.p, {old:Date.now() / 1000 - last.time > 1800});
+  msgs.forEach(d => { if (d.topic !== TR) return; const p = parseMsg(d); if (p && p.type === 'res') onRes(p, (+d.time || 0) * 1000 || Date.now()); });
+}
+function handleMsg(d){
+  const p = parseMsg(d); if (!p) return;
+  if (d.topic === TA) { if (p.type === 'state') applyLive(p, {}); else if (p.type === 'visit') onVisit(p); }
+  else if (d.topic === TR && p.type === 'res') onRes(p, (+d.time || 0) * 1000 || Date.now());
+}
+function applyLive(d, opt){
+  opt = opt || {};
+  if (!d || typeof d !== 'object' || d.active !== true || typeof d.id !== 'string') {
+    if (S.phase === 'none') return;
+    if (C.on) callClose('reset');
+    clearSim(); hardStop();
+    S.phase = 'none'; S.liveId = ''; S.livePhase = ''; S.myst = 'idle'; S.st.me = 'idle';
+    SAMPLE.forEach(p => { S.st[p.id] = 'idle'; });
+    S.tab = 'home'; S.page = null;
+    renderApp(); renderAdmin();
+    return;
+  }
+  const m = cleanMsg(d.m); if (!m) return;
+  const id = d.id.slice(0, 40), ph = d.phase === 'after' ? 'after' : 'during';
+  const isNew = id !== S.liveId, phNew = ph !== S.livePhase;
+  if (!isNew && !phNew) return;
+  S.liveId = id; S.livePhase = ph; S.curId = id;
+  S.msg = m; S.phase = ph; S.at = +d.at || Date.now(); S.clearAt = +d.clearAt || 0;
+  if (isNew) {
+    S.myst = 'idle'; S.myvia = ''; S.st.me = 'wait';
+    addInbox({id, type:'alert', m, at:S.at, unread:!isSeen(id)});
+    simInstant();
+  }
+  if (ph === 'after') addInbox({id:id + '-c', type:'clear', m, at:S.clearAt || Date.now(), unread:!isSeen(id + '-c')});
+  S.tab = 'home'; S.page = null;
+  const ringNow = ph === 'during' && !isSeen(id) && !opt.old;
+  const endNow = ph === 'after' && !isSeen(id + '-c') && !opt.old;
+  if (ringNow || endNow) S.fresh = true;
+  markSeen(id); if (ph === 'after') markSeen(id + '-c');
+  renderApp(); renderAdmin();
+  if (ringNow) incoming();
+  else if (endNow) { if (C.on) callClose('reset'); burst(); toast(m.endT + ' 안내가 도착했습니다'); if (document.visibilityState === 'hidden') sysNotify(m.endT, m.after[0], id + '-c'); }
+}
+function incoming(){
+  if (document.visibilityState === 'hidden') sysNotify(S.msg.title, S.msg.easy.join(' '), S.liveId);
+  if (document.body.dataset.route !== 'app') return;
+  if (S.meCh.call) { setMy('ring'); callOpen(); }
+  else if (S.meCh.app) { setMy('recv'); burst(); toast('새 재난 안내가 도착했습니다'); }
+}
+function onRes(p, t){
+  if (!p || typeof p.pid !== 'string' || !p.pid || p.pid === S.pid) return;
+  const pid = p.pid.slice(0, 24);
+  const r = S.R[pid] || (S.R[pid] = {adm:'', admAid:'', lastKey:''});
+  r.name = str(p.name, 12) || '이름 없음'; r.age = str(p.age, 3); r.st = str(p.st, 8); r.via = str(p.via, 4); r.aid = str(p.aid, 40); r.t = t;
+  if (r.aid && r.aid === S.liveId) {
+    const key = r.st + '|' + r.aid;
+    if (r.lastKey !== key) {
+      r.lastKey = key;
+      const how = r.via === 'call' ? '전화' : '앱';
+      const txt = {ok:'확인 (' + how + ')', help:'도움 요청 (' + how + ')', miss:'미응답'}[r.st];
+      if (txt) logAdd(r.name + ' 님 ' + txt, t);
+    }
+  }
+  renderStatus(); renderLive();
+}
+function onVisit(p){
+  if (!p || p.to !== S.pid) return;
+  if (p.aid && p.aid !== S.liveId) return;
+  if (p.st === 'going') { setMy('going'); toast('이장님이 댁으로 가고 있습니다'); }
+  else if (p.st === 'safe') setMy('safe');
+}
+
+/* 휴대폰 알림, 화면 켜 두기 */
+function askNotify(){ try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().then(() => { if (S.tab === 'me' && !S.page) renderApp(); }).catch(() => {}); } catch(e){} }
+function sysNotify(title, body, tag){
+  try {
+    if (!('Notification' in window) || Notification.permission !== 'granted' || !navigator.serviceWorker) return;
+    navigator.serviceWorker.ready.then(reg => reg.showNotification('안심ON ' + title, {body, tag, renotify:true, requireInteraction:true, vibrate:[500, 200, 500, 200, 500], icon:'icon-192.png', badge:'icon-192.png'})).catch(() => {});
+  } catch(e){}
+}
+let WL = null;
+function keepAwake(){
+  if (!S.awake || WL || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+  try { navigator.wakeLock.request('screen').then(l => { WL = l; l.addEventListener('release', () => { WL = null; }); }).catch(() => { WL = null; }); } catch(e){}
+}
+function letSleep(){ if (WL) { try { WL.release(); } catch(e){} WL = null; } }
+
+/* 주민 앱 화면 */
+const lbtn = (k, label, cls) => '<button class="' + cls + '" data-say="' + k + '" data-l="' + label + '">' + ic('spk') + '<span>' + label + '</span></button>';
+const rowBtn = (a, i, label) => '<button class="row" data-act="' + a + '">' + ic(i) + '<span>' + label + '</span>' + ic('chev', 'cv') + '</button>';
+const steps = (arr, id) => '<div class="box"' + (id ? ' id="' + id + '"' : '') + '>' + arr.map((t, i) => '<div class="step" data-i="' + i + '"><i>' + (i + 1) + '</i><span>' + esc(t) + '</span></div>').join('') + '</div>';
+const ezHTML = (lines, id) => '<div class="ez" id="' + id + '">' + lines.map((t, i) => '<p data-i="' + i + '">' + esc(t) + '</p>').join('') + '</div>';
+function glossHTML(t){
+  const f = [];
+  String(t).replace(WRE, w => { if (!f.includes(w)) f.push(w); return w; });
+  return f.map(w => '<span>' + w + ' → <b>' + EASY[w] + '</b></span>').join('');
+}
+function cardHTML(m, clr, t, id, key, fresh){
+  return '<article class="alert ' + (clr ? 'ok' : m.lv) + (fresh ? ' new' : '') + '"><div class="ah"><span class="pic">' + ic(clr ? 'ok' : m.icon) + '</span><div class="ti"><b>' + esc(clr ? m.endT : m.title) + '</b><span>안심마을 마을회관</span></div><time>' + when(t) + '</time></div>' +
+    ezHTML(clr ? m.after : m.easy, id) + lbtn(key, '소리로 듣기', 'lsn') + '</article>';
+}
+const CONN = {wait:'실시간 알림 연결 중', on:'실시간 알림 켜짐', slow:'실시간 알림 연결이 늦어지고 있습니다', off:'연결 끊김, 다시 연결하는 중'};
+const connHTML = () => '<span class="conn ' + S.conn + '" id="conn"><i></i>' + CONN[S.conn] + '</span>';
+function renderConn(){ const el = $('#conn'); if (el) el.outerHTML = connHTML(); renderLive(); }
+function homeHTML(){
+  const m = S.msg, d = new Date();
+  let h = '<div class="hi"><b>' + esc(S.prof ? S.prof.name + ' 님' : '안녕하세요') + '</b><span>안심마을, ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + '일월화수목금토'[d.getDay()] + '요일</span><div>' + connHTML() + '</div></div>';
+  if (S.phase === 'none' || !m) h += '<article class="calm"><div class="ah"><span class="pic">' + ic('ok') + '</span><div class="ti"><b>지금은 특보가 없습니다</b><span>안심마을 마을회관</span></div></div><p>재난 안내가 오면 전화와 알림 소리로 바로 알려 드립니다.</p></article>';
+  else {
+    const aft = S.phase === 'after';
+    h += cardHTML(m, aft, aft ? S.clearAt : S.at, 'ez', aft ? 'clear' : 'cur', S.fresh);
+    if (aft) h += '<section class="sec"><h2>재난 이후 도움 정보</h2><div class="box">' + rowBtn('pg-damage', 'doc', '피해 신고 방법') + rowBtn('pg-heart', 'heart', '마음 상담') + rowBtn('pg-life', 'box', '생활 지원') + '</div></section>';
+    else h += '<div id="act"></div>' + (m.acts.length ? '<section class="sec"><h2>이렇게 행동하세요</h2>' + steps(m.acts) + '</section>' : '');
+  }
+  h += '<section class="sec"><h2>바로가기</h2><div class="grid4">' +
+    [['go-shel','pin','대피소 찾기'],['fam','fam','가족에게 안부 보내기'],['pg-heart','heart','마음 상담'],['pg-damage','doc','피해 신고 방법']].map(q => '<button class="qb" data-act="' + q[0] + '">' + ic(q[1]) + '<span>' + q[2] + '</span></button>').join('') + '</div></section>';
+  return h;
+}
+function inboxHTML(){
+  return '<p class="lead">마을회관에서 보낸 안내입니다.</p><div class="box">' + S.inbox.map(it => {
+    const m = it.m, clr = it.type === 'clear';
+    return '<button class="mi" data-open="' + esc(it.id) + '"><span class="cic ' + (clr ? 'grn' : m.lv) + '">' + ic(clr ? 'ok' : m.icon) + '</span><span class="tx"><b>' + esc(clr ? m.endT : m.title) + '</b><span>' + esc((clr ? m.after : m.easy)[0]) + '</span></span>' + (it.unread ? '<i class="nd" aria-label="새 알림"></i>' : '') + '<time>' + when(it.at) + '</time></button>';
+  }).join('') + '</div>';
+}
+function shelHTML(){
+  return '<p class="lead">가까운 순서입니다.</p><div class="box">' + SHEL.map((s, i) => '<div class="shi"><b>' + s.n + '</b><div class="ty">' + s.t + '</div><div class="ds">' + s.w + ' (' + s.d + ')</div><div class="shb">' + lbtn('way' + i, '길 안내 듣기', 'sbtn') + '<button class="sbtn" data-act="soon">' + ic('tel') + '전화하기</button></div></div>').join('') + '</div>';
+}
+const seg = (k, opts, cur) => '<div class="seg">' + opts.map(o => '<button data-seg="' + k + '" data-v="' + o[0] + '" aria-pressed="' + (o[0] === cur) + '">' + o[1] + '</button>').join('') + '</div>';
+const sw = (k, on, label) => '<button class="sw" role="switch" aria-label="' + label + '" data-sw="' + k + '" aria-checked="' + on + '"></button>';
+function meHTML(){
+  const np = 'Notification' in window ? Notification.permission : 'unsupported';
+  const inst = S.bip && !matchMedia('(display-mode: standalone)').matches;
+  return '<div class="prof"><span class="av">' + ic('user') + '</span><div><b>' + esc(S.prof ? S.prof.name + ' 님' : '이름 미등록') + '</b><span>' + (S.prof && S.prof.age ? esc(S.prof.age) + '세, ' : '') + '안심마을</span></div><button class="edit" data-act="editprof">수정</button></div>' +
+    (inst ? '<section class="sec"><div class="box">' + rowBtn('install', 'app', '이 앱을 휴대폰에 설치하기') + '</div></section>' : '') +
+    '<section class="sec"><h2>화면과 소리</h2><div class="box">' +
+    '<div class="set"><span>글자 크기</span>' + seg('size', [['m','보통'],['l','크게'],['xl','아주 크게']], S.size) + '</div>' +
+    '<div class="set"><span>말 빠르기</span>' + seg('rate', [['0.85','천천히'],['1','보통']], String(S.rate)) + '</div>' +
+    '<div class="set"><span>두 번씩 읽기</span>' + sw('twice', S.twice, '두 번씩 읽기') + '</div>' +
+    '<div class="set"><span>화면 켜 두기<small>앱을 보는 동안 화면이 꺼지지 않게 합니다</small></span>' + sw('awake', S.awake, '화면 켜 두기') + '</div></div></section>' +
+    '<section class="sec"><h2>안내 받는 방법</h2><div class="box">' +
+    '<div class="set"><span>앱 알림<small>알림 소리와 진동으로 알려 드립니다</small></span>' + sw('mapp', S.meCh.app, '앱 알림') + '</div>' +
+    '<div class="set"><span>음성 전화<small>전화로 읽어 드리고 버튼으로 답을 받습니다</small></span>' + sw('mcall', S.meCh.call, '음성 전화') + '</div>' +
+    (np === 'default' ? rowBtn('notify', 'bell', '휴대폰 알림 허용하기') : np === 'denied' ? '<div class="set"><span>휴대폰 알림<small>휴대폰 설정에서 허용해 주세요</small></span><span class="pill warn">꺼짐</span></div>' : np === 'granted' ? '<div class="set"><span>휴대폰 알림</span><span class="pill ok">켜짐</span></div>' : '') +
+    rowBtn('testcall', 'tel', '안내 전화 다시 받기') + '</div></section>' +
+    '<section class="sec"><h2>가족</h2><div class="box">' + rowBtn('fam', 'fam', '가족에게 안부 보내기') + '</div></section>' +
+    '<p class="info">안심ON 0.1 (시연용)<br>앱을 켜 둔 동안 마을회관 안내를 실시간으로 받습니다. 앱을 완전히 닫으면 안내가 오지 않습니다.<br>지난 알림과 대피소 정보는 예시입니다. 상담 전화번호는 실제 번호입니다.<br><span id="vl"></span></p>';
+}
+function origHTML(t){
+  const g = glossHTML(t);
+  return '<p class="otx">' + esc(t).replace(WRE, w => '<mark class="hd">' + w + '</mark>') + '</p>' + (g ? '<div class="gl">' + g + '</div>' : '');
+}
+function pageHTML(p){
+  if (p.t === 'alert') {
+    const it = S.inbox.find(x => x.id === p.id); if (!it) return '';
+    const clr = it.type === 'clear', m = it.m;
+    return cardHTML(m, clr, it.at, 'dez', 'det', false) +
+      (clr ? '<section class="sec"><h2>재난 이후 도움 정보</h2><div class="box">' + rowBtn('pg-damage', 'doc', '피해 신고 방법') + rowBtn('pg-heart', 'heart', '마음 상담') + rowBtn('pg-life', 'box', '생활 지원') + '</div></section>'
+           : (m.acts.length ? '<section class="sec"><h2>이렇게 행동하세요</h2>' + steps(m.acts) + '</section>' : '') + (m.orig ? '<details class="orig"><summary>받은 재난문자 원문 보기</summary>' + origHTML(m.orig) + '</details>' : ''));
+  }
+  if (p.t === 'damage') return '<div class="det"><p class="lead">집이나 논밭이 피해를 입었다면 이렇게 하세요.</p>' + steps(DMG(S.msg), 'pgl') + lbtn('damage', '소리로 듣기', 'lsn g') + '</div>';
+  if (p.t === 'life') return '<div class="det"><p class="lead">재난 뒤 생활이 어려울 때 받을 수 있는 도움입니다.</p>' + steps(LIFE, 'pgl') + lbtn('life', '소리로 듣기', 'lsn g') + '</div>';
+  if (p.t === 'heart') return '<div class="det"><p class="hp" id="pgl">' + HEART.map((t, i) => '<span data-i="' + i + '">' + t + '</span>').join(' ') + '</p>' + lbtn('heart', '소리로 듣기', 'lsn g') +
+    '<div class="tels">' + TELS.map(x => '<a href="tel:' + x[1].replace(/-/g, '') + '"><span>' + x[0] + '</span><b>' + x[1] + '</b></a>').join('') + '</div></div>';
+  return '';
+}
+const PT = {alert:'알림 상세', damage:'피해 신고 방법', heart:'마음 상담', life:'생활 지원'};
+function barHTML(){
+  if (S.page) return '<button class="ib" data-act="back" aria-label="뒤로">' + ic('back') + '</button><h1>' + PT[S.page.t] + '</h1>';
+  if (S.tab === 'home') return '<h1><span class="lg">' + ic('logo') + '</span>안심ON</h1><button class="ib" data-tab="inbox" aria-label="알림함">' + ic('bell') + '</button>';
+  return '<h1>' + {inbox:'알림함', shel:'대피소', me:'내 정보'}[S.tab] + '</h1>';
+}
+function renderAct(){
+  const el = $('#act'); if (!el) return;
+  const s = S.myst;
+  const res = (bad, t, extra) => '<div class="res' + (bad ? ' bad' : '') + '">' + ic(bad ? 'sos' : 'ok') + '<div><b>' + t + '</b>' + extra + '</div></div>';
+  if (s === 'ok' || s === 'safe') el.innerHTML = res(false, s === 'safe' ? '이장님이 방문해 안부를 확인했습니다.' : '마을회관에 확인했다고 알렸습니다.', s === 'ok' ? '<button class="lk" data-act="undo">잘못 눌렀어요</button>' : '');
+  else if (s === 'help' || s === 'going') el.innerHTML = res(true, s === 'going' ? '이장님이 지금 댁으로 가고 있습니다.' : '도움 요청을 보냈습니다. 이장님이 곧 연락드립니다.', '<small>위급하면 119에 전화하세요.</small>' + (s === 'help' ? '<button class="lk" data-act="undo">잘못 눌렀어요</button>' : ''));
+  else el.innerHTML = '<div class="ans"><button class="ab y" data-act="ok">' + ic('ok') + '확인했어요</button><button class="ab n" data-act="help">' + ic('sos') + '도움 요청</button></div>';
+}
+function renderDot(){ $('#dot').hidden = !S.inbox.some(x => x.unread); }
+function renderApp(){
+  $('#abar').innerHTML = barHTML();
+  $('#scr').innerHTML = S.page ? pageHTML(S.page) : ({home:homeHTML, inbox:inboxHTML, shel:shelHTML, me:meHTML})[S.tab]();
+  $$('.tbar [data-tab]').forEach(b => { if (b.dataset.tab === S.tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  renderAct(); renderDot(); vlabel();
+}
+function nav(tab, page){ hardStop(); S.tab = tab; S.page = page; renderApp(); $('#scr').scrollTop = 0; }
+function markRead(id){ const it = S.inbox.find(x => x.id === id); if (it) it.unread = false; renderDot(); }
+
+let shYes = null;
+function sheet(t, p, yes, danger, fn){
+  $('#sh-t').textContent = t; $('#sh-p').textContent = p;
+  const b = $('#sh-yes'); b.textContent = yes; b.className = 'b1' + (danger ? ' dg' : '');
+  shYes = fn; $('#sheet').hidden = false; b.focus();
+}
+function closeSheet(){ $('#sheet').hidden = true; shYes = null; }
+function showOnb(){ $('#nm').value = S.prof ? S.prof.name : ''; $('#ag').value = S.prof ? S.prof.age : ''; $('#onb').hidden = false; }
+
+/* 관리자 화면 */
+function rows(){
+  const out = [];
+  if (S.selfRes) out.push({key:'me', name:myName() + ' (이 기기)', age:S.prof ? S.prof.age : '', dev:'스마트폰 (앱)', st:S.st.me || 'idle'});
+  Object.keys(S.R).forEach(k => {
+    const r = S.R[k];
+    const st = r.adm && r.admAid === S.liveId && S.liveId ? r.adm : (S.liveId ? (r.aid === S.liveId ? (RES2ADM[r.st] || 'wait') : 'wait') : 'idle');
+    out.push({key:'r:' + k, name:r.name, age:r.age, dev:'스마트폰 (앱)', st, real:true, online:true});
+  });
+  if (S.showSample) SAMPLE.forEach(p => out.push({key:p.id, name:p.name, age:String(p.age), dev:p.dev + (p.tip ? ', ' + p.tip : ''), st:S.st[p.id] || 'idle'}));
+  return out;
+}
+function renderStatus(){
+  const R = rows(), N = R.length, v = R.map(r => r.st);
+  const good = v.filter(s => s === 'ok' || s === 'safe').length;
+  const bad = v.filter(s => s === 'help' || s === 'visit' || s === 'bc').length;
+  const run = v.filter(s => s !== 'idle').length - good - bad;
+  $('#nums').innerHTML = '<div class="g"><span>확인 완료</span><b>' + good + '<small> / ' + N + '명</small></b></div><div><span>연락 중</span><b>' + run + '</b></div><div class="r"><span>조치 필요</span><b>' + bad + '</b></div>';
+  $('#bar').innerHTML = N ? '<i class="g" style="width:' + (good / N * 100) + '%"></i><i class="r" style="width:' + (bad / N * 100) + '%"></i>' : '';
+  $('#ppl').innerHTML = N ? R.map(r => {
+    const L = ST[r.st] || ST.idle, need = r.st === 'help' || r.st === 'visit' || r.st === 'bc' || (r.real && r.st === 'miss');
+    return '<tr' + (r.real ? ' class="' + (r.online ? 'real' : 'real gone') + '"' : '') + '><td class="c-nm"><b>' + esc(r.name) + '</b><span class="mo"> ' + (r.age ? esc(r.age) + '세' : '') + '</span></td><td class="c-ag n">' + esc(r.age || '') + '</td><td class="c-dv">' + esc(r.dev) + '</td><td class="c-st"><span class="pill ' + L[1] + '">' + L[0] + '</span></td><td class="c-ac">' + (need ? '<button class="sm" data-visit="' + esc(r.key) + '">방문 요청</button>' : '') + '</td></tr>';
+  }).join('') : '<tr><td class="empty" colspan="5">표시할 주민이 없습니다.</td></tr>';
+}
+function renderLive(){
+  const el = $('#live'); if (!el) return;
+  const n = Object.keys(S.R).length, on = S.conn === 'on';
+  el.className = 'live' + (on ? ' on' : '');
+  el.innerHTML = '<i></i>' + esc(on ? '실시간 연결됨, 앱 사용 주민 ' + n + '명' : S.conn === 'wait' ? '실시간 연결 중' : '실시간 연결 끊김, 다시 연결하는 중');
+}
+function renderCur(){
+  const has = S.phase !== 'none' && S.msg;
+  $('#cur').innerHTML = has ? '현재 안내: <b>' + esc(S.phase === 'after' ? S.msg.endT : S.msg.title) + '</b>, ' + hm(S.phase === 'after' ? S.clearAt : S.at) + ' 발송' : '현재 발송 중인 안내가 없습니다.';
+  $('#send-after').disabled = S.phase !== 'during';
+  $('#take-down').disabled = S.phase === 'none';
+}
+function renderLog(){ $('#log').innerHTML = S.log.length ? S.log.map(x => '<li><time>' + hhmm(x[0]) + '</time><span>' + esc(x[1]) + '</span></li>').join('') : '<li class="empty">아직 보낸 안내가 없습니다.</li>'; }
+function renderAdmin(){ renderCur(); renderStatus(); renderLive(); }
+const draftLines = () => $('#easy-in').value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 6);
+const bcLines = L => ['아, 아. 안심마을 주민 여러분께 알려 드립니다.'].concat(L, ['다시 한번 알려 드립니다.'], L, ['이상, 안심마을 마을회관에서 알려 드렸습니다.']);
+function gloss(){ const g = glossHTML($('#orig').value); $('#gl').innerHTML = g ? '<span class="gl-t">어려운 말</span>' + g : ''; }
+const hint = t => { $('#conv-st').textContent = t; };
+function guessIcon(t){
+  if (/호우|홍수|침수|비/.test(t)) return 'rain';
+  if (/태풍|강풍|바람/.test(t)) return 'wind';
+  if (/폭염|더위|온열/.test(t)) return 'heat';
+  if (/지진|여진/.test(t)) return 'quake';
+  if (/산불|화재|불/.test(t)) return 'fire';
+  if (/한파|대설|눈|결빙|추위/.test(t)) return 'cold';
+  return 'bell';
+}
+const customMeta = t => ({key:'custom', title:'재난 안내', lv:'red', icon:guessIcon(t), acts:['안내를 끝까지 들어 주세요.','모르는 내용은 이장님께 여쭤보세요.'], after:GEN_AFTER, endT:'재난 상황 종료', natural:!/산불|화재/.test(t)});
+function fillKind(k){
+  if (k === 'custom') { S.meta = customMeta(''); $('#orig').value = ''; $('#easy-in').value = ''; }
+  else { S.meta = clone(k); $('#orig').value = SC[k].orig; $('#easy-in').value = SC[k].easy.join('\n'); }
+  hint(''); gloss();
+}
+function convert(){
+  const t = $('#orig').value.trim();
+  if (!t) { toast('받은 재난문자를 입력해 주세요'); return; }
+  const canned = ORDER.find(k => SC[k].orig === t);
+  if (canned) { S.meta = clone(canned); $('#kind').value = canned; $('#easy-in').value = SC[canned].easy.join('\n'); hint('등록된 쉬운 문장을 불러왔습니다.'); return; }
+  S.meta = customMeta(t);
+  hint('새 문자는 아래 어려운 말 풀이를 보고 쉬운 문장을 직접 써 주세요.');
+  gloss(); $('#easy-in').focus();
+}
+function finalOf(p){ return p.dev.indexOf('스마트폰') === 0 ? 'ok' : ({ok:'ok', help:'help', late:'ok', miss2:'visit'})[p.how]; }
+function simInstant(){ SAMPLE.forEach(p => { S.st[p.id] = finalOf(p); }); }
+function runP(p){
+  const ch = S.ch;
+  if (p.dev.indexOf('스마트폰') === 0 && ch.app) { setSample(p.id, 'app'); later(2200, () => setSample(p.id, 'ok', p.name + ' 님 확인 (앱)')); return; }
+  if (ch.call) {
+    setSample(p.id, 'calling');
+    const t = 1800 + Math.random() * 900;
+    if (p.how === 'ok') later(t, () => setSample(p.id, 'ok', p.name + ' 님 확인 (전화 1번)'));
+    else if (p.how === 'help') later(t, () => setSample(p.id, 'help', p.name + ' 님 도움 요청 (전화 2번)'));
+    else later(t, () => {
+      setSample(p.id, 'miss', p.name + ' 님 미응답, 재발신 예정');
+      later(2200, () => {
+        setSample(p.id, 'retry');
+        later(2000, () => p.how === 'late' ? setSample(p.id, 'ok', p.name + ' 님 확인 (재발신, 전화 1번)') : setSample(p.id, 'visit', p.name + ' 님 2회 미응답, 방문 필요'));
+      });
+    });
+    return;
+  }
+  if (ch.bc) { setSample(p.id, 'bc'); return; }
+  setSample(p.id, 'visit', p.name + ' 님 연락 수단 없음, 방문 필요');
+}
+async function send(){
+  audioInit();
+  const ch = {app:$('#ch-app').checked, call:$('#ch-call').checked, bc:$('#ch-bc').checked};
+  if (!ch.app && !ch.call && !ch.bc) { toast('보낼 방법을 하나 이상 선택해 주세요'); return; }
+  const lines = draftLines();
+  if (!lines.length) { toast('주민에게 보낼 문장을 입력해 주세요'); $('#easy-in').focus(); return; }
+  hardStop(); clearSim(); if (C.on) callClose('reset');
+  const m = Object.assign({}, S.meta, {orig:$('#orig').value.trim().slice(0, 600), easy:lines});
+  const id = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  S.msg = m; S.phase = 'during'; S.at = Date.now(); S.clearAt = 0; S.ch = ch; S.fresh = true;
+  S.liveId = id; S.livePhase = 'during'; S.curId = id; markSeen(id);
+  addInbox({id, type:'alert', m, at:S.at, unread:true});
+  S.tab = 'home'; S.page = null;
+  SAMPLE.forEach(p => { S.st[p.id] = 'wait'; });
+  S.myst = 'idle'; S.myvia = ''; S.st.me = 'wait';
+  Object.keys(S.R).forEach(k => { S.R[k].adm = ''; });
+  logAdd(m.title + ' 발송: ' + [ch.app && '앱 알림', ch.call && '자동 음성전화', ch.bc && '마을방송'].filter(Boolean).join(', '));
+  if (ch.bc) logAdd('마을방송 2회 송출');
+  renderAdmin(); renderApp();
+  SAMPLE.forEach((p, i) => later(900 + i * 550, () => runP(p)));
+  if (S.selfRes) later(500, () => {
+    if (ch.call && S.meCh.call) { setMy('ring'); callOpen(); }
+    else if (ch.app && S.meCh.app) { setMy('recv'); burst(); toast('이 기기에 새 안내가 도착했습니다'); }
+  });
+  $('#send-st').textContent = '주민 앱으로 보내는 중…';
+  const ok = await pubState({id, active:true, phase:'during', m:wire(m), at:S.at, clearAt:0});
+  $('#send-st').textContent = ok ? '주민 앱으로 보냈습니다' : '보내지 못했습니다. 인터넷 연결을 확인해 주세요';
+  if (ok) logAdd('주민 앱으로 실시간 전송 완료');
+}
+async function sendAfter(){
+  if (S.phase !== 'during') return;
+  hardStop(); if (C.on) callClose('reset');
+  S.phase = 'after'; S.livePhase = 'after'; S.clearAt = Date.now(); S.fresh = true;
+  markSeen(S.liveId + '-c');
+  addInbox({id:S.liveId + '-c', type:'clear', m:S.msg, at:S.clearAt, unread:true});
+  S.tab = 'home'; S.page = null;
+  logAdd(S.msg.endT + ' 안내 발송');
+  renderAdmin(); renderApp();
+  toast('상황 종료 안내를 보냈습니다');
+  await pubState({id:S.liveId, active:true, phase:'after', m:wire(S.msg), at:S.at, clearAt:S.clearAt});
+}
+async function takeDown(){
+  if (S.phase === 'none') return;
+  const id = S.liveId;
+  applyLive(null);
+  logAdd('현재 안내 내림');
+  await pubState({id:id || 'none', active:false, at:Date.now()});
+}
+function visit(key){
+  if (key === 'me') { setMy('going', '', myName() + ' 님 방문 요청 (이장)'); later(4000, () => setMy('safe', '', myName() + ' 님 방문 확인 완료')); return; }
+  if (key.indexOf('r:') === 0) {
+    const pid = key.slice(2), r = S.R[pid]; if (!r) return;
+    const aid = S.liveId;
+    r.adm = 'going'; r.admAid = aid; logAdd(r.name + ' 님 방문 요청 (이장)'); renderStatus();
+    pub(TA, {type:'visit', to:pid, st:'going', aid});
+    later(4000, () => { if (S.liveId !== aid) return; r.adm = 'safe'; logAdd(r.name + ' 님 방문 확인 완료'); renderStatus(); pub(TA, {type:'visit', to:pid, st:'safe', aid}); });
+    return;
+  }
+  const p = SAMPLE.find(x => x.id === key); if (!p) return;
+  const who = p.dev === '집 전화' ? '생활지원사' : '이장';
+  setSample(key, 'going', p.name + ' 님 방문 요청 (' + who + ')');
+  later(4000, () => setSample(key, 'safe', p.name + ' 님 방문 확인 완료'));
+}
+
+/* 안내 전화 */
+const mmss = ms => { const s = Math.floor(ms / 1000); return pad(Math.floor(s / 60)) + ':' + pad(s % 60); };
+function callLines(){
+  const m = S.msg, who = S.prof ? '안심마을 ' + S.prof.name + ' 어르신께 알려 드립니다.' : '안심마을 주민께 알려 드립니다.';
+  if (S.phase === 'after') return ['안녕하십니까. 안심온 안내 전화입니다.', m.endT + ' 안내입니다.'].concat(m.after, ['괜찮으시면 1번, 도움이 필요하시면 2번, 다시 들으시려면 3번을 눌러 주세요.']);
+  return ['안녕하십니까. 안심온 재난 안내 전화입니다.', who].concat(m.easy, ['잘 들으셨으면 1번, 도움이 필요하시면 2번, 다시 들으시려면 3번을 눌러 주세요.']);
+}
+const sub = t => { $('#c-sub').textContent = t.replace('안심온', '안심ON'); };
+function callOpen(){
+  if (C.on || !S.msg) return;
+  hardStop(); closeSheet();
+  C.on = true; C.ph = 'ring';
+  $('#call').hidden = false; $('#cbox').classList.add('ringing');
+  $('#c-st').textContent = '음성 안내 전화'; sub('');
+  $('#c-ring').hidden = false; $('#c-keys').hidden = true; $('#c-end').hidden = true;
+  ringStart();
+  clearTimeout(C.t); C.t = setTimeout(() => { if (C.ph === 'ring') callClose('miss'); }, 25000);
+  $('#c-yes').focus();
+}
+function playScript(){
+  const L = callLines();
+  C.ph = 'talk';
+  say(L, {line:i => { if (i >= 0) sub(L[i]); }, done:ok => {
+    if (ok && C.ph === 'talk') {
+      C.ph = 'wait'; sub('1번 확인, 2번 도움 요청, 3번 다시 듣기');
+      clearTimeout(C.t); C.t = setTimeout(() => { if (C.ph === 'wait') callClose('miss'); }, 15000);
+    }
+  }});
+}
+function callAnswer(){
+  ringStop(); clearTimeout(C.t);
+  $('#cbox').classList.remove('ringing');
+  $('#c-ring').hidden = true; $('#c-keys').hidden = false; $('#c-end').hidden = false;
+  C.t0 = Date.now(); $('#c-st').textContent = '통화 중 00:00';
+  clearInterval(C.tick); C.tick = setInterval(() => { $('#c-st').textContent = '통화 중 ' + mmss(Date.now() - C.t0); }, 1000);
+  if (!decided()) setMy('talk', 'call');
+  playScript();
+}
+function callKey(k){
+  clearTimeout(C.t);
+  if (k === '3') { playScript(); return; }
+  C.ph = 'done';
+  const okk = k === '1';
+  const R = okk ? ['확인되었습니다.', '안전하게 계십시오.'] : ['도움 요청을 마을회관에 전달했습니다.', '이장님이 곧 연락드리겠습니다.', '위급하면 119에 전화하십시오.'];
+  markRead(S.curId);
+  setMy(okk ? 'ok' : 'help', 'call', myName() + ' 님 ' + (okk ? '확인 (전화 1번)' : '도움 요청 (전화 2번)'));
+  pubRes();
+  say(R, {line:i => { if (i >= 0) sub(R[i]); }, done:() => setTimeout(() => callClose('done'), 600)});
+}
+function callClose(why){
+  if (!C.on) return;
+  ringStop(); clearTimeout(C.t); clearInterval(C.tick);
+  if (C.ph === 'talk' || C.ph === 'wait') hardStop();
+  C.on = false; C.ph = '';
+  $('#call').hidden = true;
+  if ((why === 'miss' || why === 'decline' || why === 'hang') && !decided()) {
+    setMy('miss', 'call', myName() + ' 님 ' + {miss:'미응답', decline:'전화 거절', hang:'응답 없이 통화 종료'}[why]);
+    pubRes();
+    later(3000, () => { if (S.myst === 'miss' && S.selfRes) { S.st.me = 'visit'; logAdd(myName() + ' 님 연락 안 됨, 방문 필요'); renderStatus(); } });
+  }
+}
+function tryCall(){
+  if (S.phase === 'none' || !S.msg) { toast('지금은 받을 안내가 없습니다'); return; }
+  audioInit();
+  if (C.on) return;
+  toast('잠시 후 안내 전화가 옵니다');
+  if (!decided()) setMy('ring');
+  later(1200, callOpen);
+}
+
+/* 이동 */
+function route(r){
+  if (r !== 'admin') r = 'app';
+  hardStop(); closeSheet();
+  document.body.dataset.route = r;
+  try { if (location.hash.slice(1) !== r) location.hash = r; } catch(e){}
+  window.scrollTo(0, 0);
+  if (r === 'app') { renderApp(); $('#scr').scrollTop = 0; S.fresh = false; if (!S.prof) showOnb(); }
+  else { renderAdmin(); $('#pinv').hidden = S.adminOK; if (!S.adminOK) setTimeout(() => $('#pin').focus(), 60); }
+}
+
+/* 말하기 버튼 */
+function setBtn(b, on){ b.classList.toggle('speaking', on); b.innerHTML = ic(on ? 'stop' : 'spk') + '<span>' + (on ? '멈추기' : esc(b.dataset.l)) + '</span>'; }
+function sayKey(b){
+  if (b.classList.contains('speaking')) { hardStop(); return; }
+  const k = b.dataset.say, m = S.msg;
+  let L = null, box = null, rep = false;
+  if (k === 'cur' && m) { L = m.easy; box = '#ez'; rep = true; }
+  else if (k === 'clear' && m) { L = m.after; box = '#ez'; rep = true; }
+  else if (k === 'det') { const it = S.inbox.find(x => x.id === (S.page && S.page.id)); if (it) { L = it.type === 'clear' ? it.m.after : it.m.easy; box = '#dez'; rep = true; } }
+  else if (k === 'damage') { L = DMG(m); box = '#pgl'; }
+  else if (k === 'life') { L = LIFE; box = '#pgl'; }
+  else if (k === 'heart') { L = HEART; box = '#pgl'; }
+  else if (k.indexOf('way') === 0) { const s = SHEL[+k.slice(3)]; if (s) L = s.way; }
+  else if (k === 'draft' || k === 'bc') { const d = draftLines(); if (!d.length) { toast('주민에게 보낼 문장을 입력해 주세요'); return; } L = k === 'bc' ? bcLines(d) : d; }
+  if (!L) return;
+  setBtn(b, true);
+  say(L, {rep, line:box ? i => $$(box + ' [data-i]').forEach(el => el.classList.toggle('on', +el.dataset.i === i)) : null, done:() => setBtn(b, false)});
+}
+
+function act(a){
+  switch (a) {
+    case 'ok': markRead(S.curId); setMy('ok', 'app', myName() + ' 님 확인 (앱)'); pubRes(); toast('마을회관에 알렸습니다'); break;
+    case 'help': sheet('도움을 요청할까요?', '마을회관 이장님께 바로 알립니다. 위급하면 119에 전화하세요.', '도움 요청하기', true, () => { markRead(S.curId); setMy('help', 'app', myName() + ' 님 도움 요청 (앱)'); pubRes(); toast('도움 요청을 보냈습니다'); }); break;
+    case 'undo': setMy(S.phase === 'during' ? 'recv' : 'idle', '', myName() + ' 님 응답 취소'); pubRes(); break;
+    case 'install': if (S.bip) { const ev = S.bip; S.bip = null; try { ev.prompt(); } catch(e){} renderApp(); } break;
+    case 'notify': askNotify(); break;
+    case 'fam': sheet('가족에게 안부를 보낼까요?', '등록한 가족에게 “저는 안전합니다” 문자를 보냅니다.', '보내기', false, () => toast('준비 중인 기능입니다')); break;
+    case 'soon': toast('준비 중인 기능입니다'); break;
+    case 'go-shel': nav('shel', null); break;
+    case 'pg-damage': nav(S.tab, {t:'damage'}); break;
+    case 'pg-heart': nav(S.tab, {t:'heart'}); break;
+    case 'pg-life': nav(S.tab, {t:'life'}); break;
+    case 'testcall': tryCall(); break;
+    case 'editprof': showOnb(); break;
+    case 'admin': route('admin'); break;
+    case 'back': nav(S.tab, null); break;
+  }
+}
+
+document.addEventListener('pointerdown', () => { audioInit(); keepAwake(); });
+document.addEventListener('click', e => {
+  if (e.target.id === 'sheet') { closeSheet(); return; }
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.route) { route(d.route); return; }
+  if (d.tab) { nav(d.tab, null); return; }
+  if (d.say) { sayKey(b); return; }
+  if (d.open) { markRead(d.open); nav('inbox', {t:'alert', id:d.open}); return; }
+  if (d.visit) { visit(d.visit); return; }
+  if (d.k) { callKey(d.k); return; }
+  if (d.act) { act(d.act); return; }
+  if (d.seg) {
+    b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    if (d.seg === 'size') { S.size = d.v; $('#phone').className = 'phone s-' + d.v; }
+    if (d.seg === 'rate') { S.rate = +d.v; try { if (V.ct && V.ct.setRate) V.ct.setRate(S.rate); } catch(x){} }
+    savePrefs();
+    return;
+  }
+  if (d.sw) {
+    const on = b.getAttribute('aria-checked') !== 'true';
+    b.setAttribute('aria-checked', String(on));
+    if (d.sw === 'twice') S.twice = on;
+    if (d.sw === 'mapp') S.meCh.app = on;
+    if (d.sw === 'mcall') S.meCh.call = on;
+    if (d.sw === 'awake') { S.awake = on; if (on) keepAwake(); else letSleep(); }
+    savePrefs();
+    return;
+  }
+  switch (b.id) {
+    case 'conv': convert(); break;
+    case 'send': send(); break;
+    case 'send-after': sendAfter(); break;
+    case 'take-down': takeDown(); break;
+    case 'c-yes': callAnswer(); break;
+    case 'c-no': callClose('decline'); break;
+    case 'c-end': callClose('hang'); break;
+    case 'sh-no': closeSheet(); break;
+    case 'sh-yes': { const f = shYes; closeSheet(); if (f) f(); break; }
+  }
+});
+document.addEventListener('keydown', e => {
+  if (C.on) {
+    if (e.key === 'Escape') callClose(C.ph === 'ring' ? 'decline' : 'hang');
+    else if (C.ph === 'ring' && e.key === 'Enter') { e.preventDefault(); callAnswer(); }
+    else if (['1','2','3'].includes(e.key) && (C.ph === 'talk' || C.ph === 'wait')) callKey(e.key);
+  } else if (e.key === 'Escape' && !$('#sheet').hidden) closeSheet();
+});
+$('#onb-f').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('#nm').value.trim().slice(0, 12);
+  if (!name) { $('#nm').focus(); toast('이름을 입력해 주세요'); return; }
+  S.prof = {name, age:$('#ag').value.replace(/\D/g, '').slice(0, 3)};
+  store.set('profile', S.prof);
+  $('#onb').hidden = true;
+  audioInit(); keepAwake(); askNotify(); pubRes(); renderApp(); renderStatus();
+});
+$('#pin-f').addEventListener('submit', e => {
+  e.preventDefault();
+  if ($('#pin').value.trim() === PIN) { S.adminOK = true; store.set('admin', true); $('#pinv').hidden = true; $('#pin').value = ''; }
+  else { $('#pin').value = ''; toast('번호가 맞지 않습니다'); }
+});
+$('#kind').addEventListener('change', () => fillKind($('#kind').value));
+$('#orig').addEventListener('input', gloss);
+$('#ch-self').addEventListener('change', () => { S.selfRes = $('#ch-self').checked; S.selfTouched = true; renderStatus(); });
+$('#show-sample').addEventListener('change', () => { S.showSample = $('#show-sample').checked; renderStatus(); });
+window.addEventListener('hashchange', () => { const r = location.hash.slice(1) === 'admin' ? 'admin' : 'app'; if (document.body.dataset.route !== r) route(r); });
+
+/* 시작 */
+$$('[data-ic]').forEach(el => { el.innerHTML = ic(el.dataset.ic); });
+$$('.btn[data-say]').forEach(b => setBtn(b, false));
+$('#kind').innerHTML = ORDER.map(k => '<option value="' + k + '">' + SC[k].title + '</option>').join('') + '<option value="custom">직접 입력</option>';
+$('#phone').className = 'phone s-' + S.size;
+$('#ch-self').checked = S.selfRes;
+const now = Date.now(), DY = 86400000;
+S.inbox = [
+  {id:'p1', type:'alert', m:clone('cold'), at:now - 4 * DY - 5 * 3600000, unread:false},
+  {id:'p2', type:'alert', m:clone('fire'), at:now - 26 * DY, unread:false},
+  {id:'p3', type:'alert', m:clone('wind'), at:now - 77 * DY, unread:false},
+  {id:'p4', type:'alert', m:clone('heat'), at:now - 113 * DY, unread:false},
+  {id:'p5', type:'alert', m:clone('quake'), at:now - 158 * DY, unread:false}
+];
+SAMPLE.forEach(p => { S.st[p.id] = 'idle'; });
+fillKind('rain');
+renderLog();
+route(location.hash.slice(1));
+try { if ('speechSynthesis' in window) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => {}; } } catch(e){}
+
+rtConnect();
+try { if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch(e){}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.bip = e; if (S.tab === 'me' && !S.page && document.body.dataset.route === 'app') renderApp(); });
+window.addEventListener('appinstalled', () => { S.bip = null; toast('앱이 설치되었습니다'); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(); if (!RT.es) rtConnect(); } });
+}
+</script>
+</body>
+</html>

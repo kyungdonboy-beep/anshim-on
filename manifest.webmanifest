@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "안심ON - 어르신 재난 안내",
+  "short_name": "안심ON",
+  "description": "재난문자를 쉬운 말과 목소리로 알려 주는 어르신용 재난 안내 앱",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f2f4f6",
+  "theme_color": "#0b8a4c",
+  "categories": ["utilities", "weather"],
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
