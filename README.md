@@ -4,7 +4,7 @@
 
 ## 들어 있는 파일
 
-`index.html`, `sw.js`, `manifest.webmanifest`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `README.md`
+`index.html`, `sw.js`, `manifest.webmanifest`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `anshim-title.woff`, `README.md`
 
 ## 1. 인터넷에 올리기 (GitHub Pages, 무료)
 
@@ -12,7 +12,7 @@
 2. 오른쪽 위 **+** 를 누르고 **New repository** 를 고릅니다.
 3. Repository name에 `anshim-on` 을 쓰고 **Public** 을 고른 뒤 **Create repository** 를 누릅니다.
 4. 새 저장소 화면에서 **uploading an existing file** 을 누릅니다.
-5. 압축을 푼 폴더 안의 파일 8개를 전부 끌어다 놓고, 아래 **Commit changes** 를 누릅니다.
+5. 압축을 푼 폴더 안의 파일 9개를 전부 끌어다 놓고, 아래 **Commit changes** 를 누릅니다.
 6. 위쪽 **Settings** → 왼쪽 **Pages** 로 갑니다. Source는 **Deploy from a branch**, Branch는 **main**, 폴더는 **/(root)** 로 고르고 **Save** 를 누릅니다.
 7. 1~3분 뒤 같은 화면 위쪽에 `https://아이디.github.io/anshim-on/` 주소가 뜹니다. 이게 앱 주소입니다.
 
@@ -46,3 +46,4 @@
 - 소리가 안 나면 폰의 무음 모드를 끄고, 앱 화면을 한 번 눌러 주세요.
 - 관리자 번호를 바꾸려면 GitHub에서 `index.html` 을 열어 연필 아이콘으로 편집하고 `const PIN = '9577';` 의 숫자를 바꾼 뒤 저장합니다.
 - 지난 알림과 대피소 정보는 예시입니다. 상담 전화번호(1670-9512, 055-278-2725, 1577-0199)는 실제 번호입니다.
+- 제목 글꼴 `anshim-title.woff` 는 배달의민족 한나체 Pro(우아한형제들, SIL Open Font License 1.1)에서 자주 쓰는 글자만 남기고 이름을 바꿔 만든 웹 글꼴입니다. 본문 글꼴은 Pretendard(SIL Open Font License 1.1)입니다.
